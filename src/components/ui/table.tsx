@@ -161,7 +161,12 @@ export function TableBody({
 
 export type ColDef =
   | string
-  | { label: string; align?: "left" | "right" | "center"; width?: string };
+  | {
+      label: string;
+      align?: "left" | "right" | "center";
+      width?: string;
+      className?: string;
+    };
 
 // ── DataTable compound ────────────────────────────────────────────────────────
 
@@ -215,6 +220,7 @@ export function DataTable({
                   <Th
                     key={label}
                     align={align}
+                    className={typeof header === "string" ? undefined : header.className}
                     style={width ? { width } : undefined}
                   >
                     {label}
@@ -223,7 +229,15 @@ export function DataTable({
               })}
             </tr>
           </TableHead>
-          <TableBody>{isLoading ? <SkeletonTableRows rows={6} cols={headers.length} /> : children}</TableBody>
+          <TableBody>
+            {isLoading ? (
+              <SkeletonTableRows
+                rows={6}
+                cols={headers.length}
+                columnClassNames={headers.map((header) => typeof header === "string" ? undefined : header.className)}
+              />
+            ) : children}
+          </TableBody>
         </table>
       </div>
       {pagination && !isLoading && (

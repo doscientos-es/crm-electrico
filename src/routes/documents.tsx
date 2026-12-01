@@ -7,7 +7,7 @@ import { FileViewerDialog } from '../components/documents/FileViewerDialog'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Field, Input, Select } from '../components/ui/input'
-import { DataTable, EmptyState, Td, Tr, TruncatePath } from '../components/ui/table'
+import { DataTable, EmptyState, Td, Tr } from '../components/ui/table'
 import { useAuth } from '../features/auth/AuthContext'
 import { useDebounce } from '../hooks/use-debounce'
 import { useToastError } from '../hooks/use-toast-error'
@@ -20,6 +20,7 @@ import type { DocumentRow } from '../services/documents.service'
 import type { DocumentType } from '../types/database.types'
 
 const PAGE_SIZE = 25
+const WIDE_COLUMN = 'hidden @min-[36rem]:table-cell'
 
 export function DocumentsRoute() {
   const { profile: currentUser } = useAuth()
@@ -61,8 +62,8 @@ export function DocumentsRoute() {
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
   const customerById = useMemo(
-    () => Object.fromEntries(customers.map((c) => [c.id, c.name])),
-    [customers],
+    () => Object.fromEntries((customersResult?.data ?? []).map((c) => [c.id, c.name])),
+    [customersResult?.data],
   )
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -94,7 +95,7 @@ export function DocumentsRoute() {
   return (
     <div className="h-full overflow-y-auto">
       <PageHeader title="Documentos" description="Contratos, DNI y archivos varios asociados a cada cliente." />
-      <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Subir documento</CardTitle>
@@ -130,7 +131,7 @@ export function DocumentsRoute() {
           </CardContent>
         </Card>
 
-        <div className="flex flex-col gap-4">
+        <div className="@container flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Buscar" className="min-w-48 flex-1">
               <div className="relative">
@@ -155,50 +156,70 @@ export function DocumentsRoute() {
             <EmptyState title="Sin documentos" description="Sube un archivo (PDF, DNI, contrato) para un cliente y aparecera aqui." />
           ) : (
             <DataTable
-              headers={['Archivo', 'Cliente', 'Tipo', 'Fecha', 'Ruta', { label: 'Acciones', align: 'right' }]}
+              className="[&_table]:min-w-0 [&_table]:table-fixed [&_tbody_tr[aria-hidden=true]_td>div]:max-w-full"
+              headers={[
+                { label: 'Archivo', className: 'px-3' },
+                { label: 'Cliente', className: WIDE_COLUMN },
+                { label: 'Tipo', className: WIDE_COLUMN, width: '5rem' },
+                { label: 'Fecha', className: WIDE_COLUMN, width: '6.5rem' },
+                { label: 'Acciones', align: 'right', width: '8rem', className: 'px-3' },
+              ]}
               isLoading={isLoading}
               loadingLabel="Cargando documentos…"
               pagination={{ page, pageSize: PAGE_SIZE, total, totalPages, onPageChange: setPage }}
             >
-              {documents.map((document: DocumentRow) => (
-                <Tr key={document.id} hover>
-                  <Td variant="primary">{document.file_name}</Td>
-                  <Td variant="muted">{customerById[document.customer_id ?? ''] ?? '-'}</Td>
-                  <Td variant="muted">{document.type}</Td>
-                  <Td variant="muted">{formatDate(document.created_at)}</Td>
-                  <Td className="max-w-48"><TruncatePath path={document.file_path} /></Td>
-                  <Td>
-                    <div className="flex items-center justify-end gap-1">
-                      {isPdfDocument(document.file_name, document.mime_type ?? undefined) ||
-                        isImageDocument(document.file_name, document.mime_type ?? undefined) ? (
-                        <FileViewerDialog
-                          source={{ bucket: document.bucket, file_path: document.file_path, file_name: document.file_name, mime_type: document.mime_type ?? undefined }}
-                          title={document.file_name}
-                          description={`Documento asociado a ${customerById[document.customer_id ?? ''] ?? '-'}`}
-                          canDownload={canDownloadPdf(currentUser?.role ?? 'viewer')}
-                        />
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Sin vista previa</span>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-                        disabled={deleteDocument.isPending}
-                        onClick={() => deleteDocument.mutate(
-                          { id: document.id, bucket: document.bucket, file_path: document.file_path },
-                          {
-                            onSuccess: () => toast.success('Documento eliminado'),
-                            onError,
-                          }
+              {documents.map((document: DocumentRow) => {
+                const customerName = customerById[document.customer_id ?? ''] ?? '-'
+                const createdAt = formatDate(document.created_at)
+
+                return (
+                  <Tr key={document.id} hover>
+                    <Td variant="primary" className="px-3">
+                      <span className="line-clamp-2 wrap-anywhere" title={document.file_name}>{document.file_name}</span>
+                      <div className="mt-1 grid gap-0.5 text-xs font-normal text-muted-foreground @min-[36rem]:hidden">
+                        <span className="truncate" title={customerName}>{customerName}</span>
+                        <span>{document.type} · {createdAt}</span>
+                      </div>
+                    </Td>
+                    <Td variant="muted" className={WIDE_COLUMN}>
+                      <span className="block truncate" title={customerName}>{customerName}</span>
+                    </Td>
+                    <Td variant="muted" className={WIDE_COLUMN}>{document.type}</Td>
+                    <Td variant="muted" className={WIDE_COLUMN}>{createdAt}</Td>
+                    <Td className="px-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {isPdfDocument(document.file_name, document.mime_type ?? undefined) ||
+                          isImageDocument(document.file_name, document.mime_type ?? undefined) ? (
+                          <FileViewerDialog
+                            source={{ bucket: document.bucket, file_path: document.file_path, file_name: document.file_name, mime_type: document.mime_type ?? undefined }}
+                            title={document.file_name}
+                            description={`Documento asociado a ${customerName}`}
+                            canDownload={canDownloadPdf(currentUser?.role ?? 'viewer')}
+                          />
+                        ) : (
+                          <span className="text-right text-xs leading-tight text-muted-foreground">Sin vista previa</span>
                         )}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </Td>
-                </Tr>
-              ))}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label={`Eliminar ${document.file_name}`}
+                          disabled={deleteDocument.isPending}
+                          onClick={() => {
+                            if (!window.confirm(`¿Eliminar «${document.file_name}»? Esta acción no se puede deshacer.`)) return
+                            deleteDocument.mutate(
+                              { id: document.id, bucket: document.bucket, file_path: document.file_path },
+                              { onSuccess: () => toast.success('Documento eliminado'), onError },
+                            )
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        </Button>
+                      </div>
+                    </Td>
+                  </Tr>
+                )
+              })}
             </DataTable>
           )}
         </div>

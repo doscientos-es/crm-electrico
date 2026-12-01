@@ -33,13 +33,15 @@ export function SkeletonKpi() {
 }
 
 /* ── Table rows ── */
-export function SkeletonTableRows({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
+export function SkeletonTableRows({ rows = 5, cols = 5, columnClassNames }: {
+  rows?: number; cols?: number; columnClassNames?: (string | undefined)[]
+}) {
   return (
     <>
       {Array.from({ length: rows }).map((_, r) => (
         <tr key={r} aria-hidden="true">
           {Array.from({ length: cols }).map((_, c) => (
-            <td key={c} className="px-4 py-3">
+            <td key={c} className={cn('px-4 py-3', columnClassNames?.[c])}>
               <Bone className={cn('h-4', c === 0 ? 'w-32' : 'w-20')} />
             </td>
           ))}
