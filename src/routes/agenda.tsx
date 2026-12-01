@@ -1,18 +1,18 @@
-import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { PageHeader } from '../components/data-table/Toolbar'
+import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CustomerCombobox } from '../components/forms/CustomerCombobox'
 import { Button } from '../components/ui/button'
 import { Dialog } from '../components/ui/dialog'
 import { Field, Input, Select, Textarea } from '../components/ui/input'
 import { contractStatusLabels } from '../config/constants'
+import { agendaGroups, calendarWeeks, dateKey, displayDay, type AgendaEvent, type AgendaFilter } from '../features/agenda/agenda-events'
+import { AgendaList, AgendaMonth } from '../features/agenda/AgendaViews'
 import { useAuth } from '../features/auth/AuthContext'
 import { cn } from '../lib/utils'
 import { type ContractForCalendar, useContractsByMonth } from '../services/contracts.service'
 import { type TaskWithCustomer, useCreateTask, useDeleteTask, useTasks, useUpdateTask } from '../services/tasks.service'
 import type { TaskPriority, TaskStatus } from '../types/database.types'
-
-const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 const priorityStyles: Record<TaskPriority, string> = {
   low: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
@@ -29,163 +29,129 @@ const statusLabels: Record<TaskStatus, string> = {
   pending: 'Pendiente', in_progress: 'En curso', done: 'Hecho', cancelled: 'Cancelado',
 }
 
-const contractEventStyle = 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300'
-
-
-
-type CalendarEvent =
-  | { kind: 'task'; data: TaskWithCustomer }
-  | { kind: 'contract'; data: ContractForCalendar }
-
-function toYearMonth(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
-function buildCalendarGrid(year: number, month: number): (Date | null)[][] {
-  const firstDay = new Date(year, month, 1)
-  // Monday-based: getDay() returns 0=Sun, shift so Mon=0
-  const startOffset = (firstDay.getDay() + 6) % 7
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-
-  const cells: (Date | null)[] = Array(startOffset).fill(null)
-  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d))
-  while (cells.length % 7 !== 0) cells.push(null)
-
-  const weeks: (Date | null)[][] = []
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
-  return weeks
-}
-
-function toDateStr(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+const monthFormat = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' })
 
 export function AgendaRoute() {
+  const { profile } = useAuth()
+  const canCreate = Boolean(profile?.role && profile.role !== 'viewer')
   const today = new Date()
-  const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
+  const todayKey = dateKey(today)
+  const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
+  const [view, setView] = useState<'month' | 'list'>(() =>
+    window.matchMedia?.('(min-width: 48rem)')?.matches === false ? 'list' : 'month',
+  )
+  const [filter, setFilter] = useState<AgendaFilter>('all')
+  const [focusedDay, setFocusedDay] = useState<string>()
+  const focusedHeading = useRef<HTMLHeadingElement>(null)
   const [createOpen, setCreateOpen] = useState(false)
-  const [selected, setSelected] = useState<CalendarEvent | null>(null)
-  const [prefillDate, setPrefillDate] = useState<string>('')
+  const [selected, setSelected] = useState<AgendaEvent | null>(null)
+  const [prefillDate, setPrefillDate] = useState('')
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
-  const ym = toYearMonth(cursor)
+  const ym = dateKey(cursor).slice(0, 7)
+  const tasks = useTasks({ month: ym })
+  const contracts = useContractsByMonth(ym)
+  const eventsByDay = useMemo(
+    () => agendaGroups(tasks.data ?? [], contracts.data ?? [], filter),
+    [tasks.data, contracts.data, filter],
+  )
+  const visibleTasks = filter !== 'contract'
+  const visibleContracts = filter !== 'task'
+  const loading = (visibleTasks && tasks.isPending) || (visibleContracts && contracts.isPending)
+  const taskError = visibleTasks && tasks.isError
+  const contractError = visibleContracts && contracts.isError
+  const activeMonth = ym === todayKey.slice(0, 7)
 
-  const { data: tasks = [] } = useTasks({ month: ym })
-  const { data: contracts = [] } = useContractsByMonth(ym)
+  useEffect(() => {
+    if (focusedDay) focusedHeading.current?.focus()
+  }, [focusedDay])
 
-  const eventsByDay = useMemo(() => {
-    const map = new Map<string, CalendarEvent[]>()
-    const add = (day: string, ev: CalendarEvent) => {
-      if (!map.has(day)) map.set(day, [])
-      const bucket = map.get(day)
-      if (bucket) bucket.push(ev)
-    }
-    for (const t of tasks) add(t.due_at.slice(0, 10), { kind: 'task', data: t })
-    for (const c of contracts) if (c.ends_at) add(c.ends_at.slice(0, 10), { kind: 'contract', data: c })
-    return map
-  }, [tasks, contracts])
+  function goToMonth(date: Date) {
+    setFocusedDay(undefined)
+    setCursor(date)
+  }
 
-  const weeks = buildCalendarGrid(year, month)
-
-  const monthLabel = cursor.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
-
-  function prev() { setCursor(new Date(year, month - 1, 1)) }
-  function next() { setCursor(new Date(year, month + 1, 1)) }
-
-  function openCreate(dateStr?: string) {
-    setPrefillDate(dateStr ?? toDateStr(today))
+  function openCreate(day?: string) {
+    if (!canCreate) return
+    setPrefillDate(day ?? (activeMonth ? todayKey : dateKey(cursor)))
     setCreateOpen(true)
   }
 
   return (
-    <div className="h-full overflow-y-auto">
-      <PageHeader
-        title="Agenda"
-        description="Reuniones, renovaciones y contactos programados."
-        action={
-          <Button onClick={() => openCreate()}>
-            <Plus className="size-4" /> Nueva entrada
-          </Button>
-        }
-      />
-
-      {/* Month navigation */}
-      <div className="mb-4 flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={prev}><ChevronLeft className="size-4" /></Button>
-        <span className="min-w-44 text-center text-sm font-semibold capitalize text-foreground">{monthLabel}</span>
-        <Button variant="outline" size="icon" onClick={next}><ChevronRight className="size-4" /></Button>
-        <Button variant="ghost" size="sm" onClick={() => setCursor(new Date(today.getFullYear(), today.getMonth(), 1))}>Hoy</Button>
-      </div>
-
-      {/* Calendar grid */}
-      <div className="overflow-hidden rounded-lg border border-border">
-        <div className="grid grid-cols-7 border-b border-border bg-muted/40">
-          {DAYS.map((d) => (
-            <div key={d} className="py-2 text-center text-xs font-medium uppercase tracking-wider text-muted-foreground">{d}</div>
-          ))}
+    <div className="min-w-0 pb-6">
+      <h2 className="sr-only">Agenda</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-1" role="group" aria-label="Cambiar mes">
+          <Button variant="outline" size="icon" className="size-10" aria-label="Mes anterior" onClick={() => goToMonth(new Date(year, month - 1, 1))}><ChevronLeft className="size-4" aria-hidden="true" /></Button>
+          <h3 aria-live="polite" className="min-w-0 px-1 text-center text-sm font-semibold first-letter:uppercase sm:min-w-36">{monthFormat.format(cursor)}</h3>
+          <Button variant="outline" size="icon" className="size-10" aria-label="Mes siguiente" onClick={() => goToMonth(new Date(year, month + 1, 1))}><ChevronRight className="size-4" aria-hidden="true" /></Button>
+          <Button variant="ghost" size="sm" className="min-h-10" onClick={() => goToMonth(new Date(today.getFullYear(), today.getMonth(), 1))}>Hoy</Button>
         </div>
-        {weeks.map((week, wi) => (
-          <div key={wi} className="grid grid-cols-7 divide-x divide-border border-b border-border last:border-b-0">
-            {week.map((date, di) => {
-              const dateStr = date ? toDateStr(date) : ''
-              const dayEvents = dateStr ? (eventsByDay.get(dateStr) ?? []) : []
-              const isToday = date ? toDateStr(date) === toDateStr(today) : false
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Vista de la agenda">
+            {(['month', 'list'] as const).map((next) => {
+              const Icon = next === 'month' ? CalendarDays : List
               return (
-                <div
-                  key={di}
-                  className={cn(
-                    'group min-h-24 p-1.5 text-xs',
-                    date ? 'cursor-pointer hover:bg-muted/30 transition-colors' : 'bg-muted/10',
-                  )}
-                  onClick={() => date && openCreate(toDateStr(date))}
-                  role={date ? 'button' : undefined}
-                  tabIndex={date ? 0 : undefined}
-                  onKeyDown={(e) => e.key === 'Enter' && date && openCreate(toDateStr(date))}
-                >
-                  {date && (
-                    <>
-                      <span className={cn(
-                        'mb-1 flex size-6 items-center justify-center rounded-full text-xs font-medium',
-                        isToday ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
-                      )}>
-                        {date.getDate()}
-                      </span>
-                      <div className="space-y-0.5">
-                        {dayEvents.slice(0, 3).map((ev) =>
-                          ev.kind === 'task' ? (
-                            <button
-                              key={ev.data.id}
-                              type="button"
-                              className={cn('block w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium', priorityStyles[ev.data.priority])}
-                              onClick={(e) => { e.stopPropagation(); setSelected(ev) }}
-                            >
-                              {ev.data.title}
-                            </button>
-                          ) : (
-                            <button
-                              key={ev.data.id}
-                              type="button"
-                              className={cn('block w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium', contractEventStyle)}
-                              onClick={(e) => { e.stopPropagation(); setSelected(ev) }}
-                            >
-                              <FileText className="mr-0.5 inline size-2.5" />
-                              {ev.data.customer?.name ?? 'Contrato'}
-                            </button>
-                          )
-                        )}
-                        {dayEvents.length > 3 && (
-                          <span className="block pl-1 text-xs text-muted-foreground">+{dayEvents.length - 3} más</span>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
+                <button key={next} type="button" aria-pressed={view === next} className={cn(
+                  'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+                  view === next ? 'bg-muted text-foreground' : 'text-muted-foreground',
+                )} onClick={() => { setFocusedDay(undefined); setView(next) }}>
+                  <Icon size={15} aria-hidden="true" /> {next === 'month' ? 'Mes' : 'Lista'}
+                </button>
               )
             })}
           </div>
-        ))}
+          <Select aria-label="Qué mostrar en la agenda" value={filter} onChange={(event) => {
+            const value = event.target.value
+            if (value === 'all' || value === 'task' || value === 'contract') {
+              setFilter(value)
+              setFocusedDay(undefined)
+            }
+          }}>
+            <option value="all">Todo</option>
+            <option value="task">Entradas</option>
+            <option value="contract">Vencimientos</option>
+          </Select>
+          {canCreate ? (
+            <Button className="min-h-10" onClick={() => openCreate()}>
+              <Plus className="size-4" aria-hidden="true" /> Nueva entrada
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {taskError || contractError ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border p-3 text-sm">
+          <p role="alert">{taskError && contractError ? 'No se pudo cargar la agenda.' : taskError ? 'No se pudieron cargar las entradas.' : 'No se pudieron cargar los vencimientos.'}</p>
+          <Button size="sm" variant="outline" onClick={() => {
+            if (taskError) void tasks.refetch()
+            if (contractError) void contracts.refetch()
+          }}>Reintentar</Button>
+        </div>
+      ) : null}
+
+      {focusedDay ? (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h3 ref={focusedHeading} tabIndex={-1} className="font-semibold first-letter:uppercase">{displayDay(focusedDay)}</h3>
+          <Button variant="ghost" size="sm" onClick={() => setFocusedDay(undefined)}>Ver todo el mes</Button>
+        </div>
+      ) : null}
+      {loading && !eventsByDay.size ? (
+        <div aria-busy="true"><span className="sr-only">Cargando agenda</span><div aria-hidden="true" className="bg-muted h-40 animate-pulse rounded-xl motion-reduce:animate-none" /></div>
+      ) : view === 'month' ? (
+        <AgendaMonth weeks={calendarWeeks(year, month)} today={todayKey} eventsByDay={eventsByDay} onOpen={setSelected} onCreate={canCreate ? openCreate : undefined} onShowDay={(day) => { setFocusedDay(day); setView('list') }} />
+      ) : eventsByDay.size ? (
+        <AgendaList today={todayKey} eventsByDay={eventsByDay} onOpen={setSelected} focusedDay={focusedDay} />
+      ) : !taskError && !contractError ? (
+        <div className="rounded-xl border border-dashed border-border bg-card px-5 py-9 text-center">
+          <CalendarDays className="mx-auto mb-2 size-6 text-muted-foreground" aria-hidden="true" />
+          <p className="font-semibold">{filter === 'task' ? 'No hay entradas este mes' : filter === 'contract' ? 'No hay vencimientos este mes' : 'No hay eventos este mes'}</p>
+          {canCreate && filter !== 'contract' ? (
+            <Button className="mt-3 min-h-10" variant="outline" onClick={() => openCreate()}><Plus size={16} aria-hidden="true" />Nueva entrada</Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {createOpen && (
         <CreateTaskDialog
@@ -199,6 +165,8 @@ export function AgendaRoute() {
       {selected?.kind === 'task' && (
         <TaskDetailDialog
           task={selected.data}
+          canEdit={canCreate && (profile?.role !== 'technician' || selected.data.assigned_to === profile.id)}
+          canDelete={profile?.role === 'owner' || profile?.role === 'admin'}
           onClose={() => setSelected(null)}
         />
       )}
@@ -231,10 +199,10 @@ function CreateTaskDialog({
   const [description, setDescription] = useState('')
   const [customerId, setCustomerId] = useState('')
 
-  async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
+  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!title.trim() || !date) return
-    await create.mutateAsync({
+    if (!title.trim() || !date || !time || create.isPending) return
+    create.mutate({
       title: title.trim(),
       due_at: `${date}T${time}:00`,
       priority,
@@ -242,9 +210,7 @@ function CreateTaskDialog({
       customer_id: customerId || null,
       assigned_to: profile?.id ?? null,
       status: 'pending',
-    })
-    setTitle(''); setDescription(''); setCustomerId('')
-    onOpenChange(false)
+    }, { onSuccess: () => onOpenChange(false) })
   }
 
   return (
@@ -257,8 +223,8 @@ function CreateTaskDialog({
           <Field label="Fecha" required>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </Field>
-          <Field label="Hora">
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <Field label="Hora" required>
+            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
           </Field>
         </div>
         <Field label="Tipo / Prioridad">
@@ -275,6 +241,7 @@ function CreateTaskDialog({
         <Field label="Notas">
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Detalles adicionales..." />
         </Field>
+        {create.isError ? <p role="alert" className="text-sm text-destructive">No se pudo guardar la entrada. Revisa los datos y vuelve a intentarlo.</p> : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button type="submit" disabled={create.isPending}>Guardar</Button>
@@ -287,9 +254,11 @@ function CreateTaskDialog({
 /* ── Detail/Edit dialog ──────────────────────────────────────────── */
 
 function TaskDetailDialog({
-  task, onClose,
+  task, canEdit, canDelete, onClose,
 }: {
   task: TaskWithCustomer
+  canEdit: boolean
+  canDelete: boolean
   onClose: () => void
 }) {
   const update = useUpdateTask()
@@ -304,24 +273,22 @@ function TaskDetailDialog({
   const [description, setDescription] = useState(task.description ?? '')
   const [customerId, setCustomerId] = useState(task.customer_id ?? '')
 
-  async function handleSave(e: React.SyntheticEvent<HTMLFormElement>) {
+  function handleSave(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
-    await update.mutateAsync({
+    if (!canEdit || !title.trim() || !date || !time || update.isPending) return
+    update.mutate({
       id: task.id,
       title: title.trim(),
       due_at: `${date}T${time}:00`,
       priority, status,
       description: description.trim() || null,
       customer_id: customerId || null,
-    })
-    setEditing(false)
-    onClose()
+    }, { onSuccess: onClose })
   }
 
-  async function handleDelete() {
-    if (!confirm('¿Eliminar esta entrada?')) return
-    await remove.mutateAsync(task.id)
-    onClose()
+  function handleDelete() {
+    if (!canDelete || remove.isPending || !confirm('¿Eliminar esta entrada?')) return
+    remove.mutate(task.id, { onSuccess: onClose })
   }
 
   return (
@@ -335,8 +302,8 @@ function TaskDetailDialog({
             <Field label="Fecha" required>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
             </Field>
-            <Field label="Hora">
-              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            <Field label="Hora" required>
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
             </Field>
           </div>
           <Field label="Prioridad">
@@ -359,6 +326,7 @@ function TaskDetailDialog({
           <Field label="Notas">
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
+          {update.isError ? <p role="alert" className="text-sm text-destructive">No se pudo actualizar la entrada. Inténtalo de nuevo.</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancelar</Button>
             <Button type="submit" disabled={update.isPending}>Guardar</Button>
@@ -394,10 +362,13 @@ function TaskDetailDialog({
               <p className="mt-0.5 text-sm text-foreground">{task.description}</p>
             </div>
           )}
-          <div className="flex justify-between gap-2">
-            <Button type="button" variant="destructive" size="sm" onClick={handleDelete} disabled={remove.isPending}>Eliminar</Button>
-            <Button type="button" onClick={() => setEditing(true)}>Editar</Button>
-          </div>
+          {remove.isError ? <p role="alert" className="text-sm text-destructive">No se pudo eliminar la entrada. Inténtalo de nuevo.</p> : null}
+          {canEdit || canDelete ? (
+            <div className="flex justify-end gap-2">
+              {canDelete ? <Button type="button" variant="ghost" className="text-destructive" onClick={handleDelete} disabled={remove.isPending}>Eliminar</Button> : null}
+              {canEdit ? <Button type="button" onClick={() => setEditing(true)}>Editar</Button> : null}
+            </div>
+          ) : null}
         </div>
       )}
     </Dialog>
@@ -413,7 +384,7 @@ function ContractExpiryDialog({
   onClose: () => void
 }) {
   return (
-    <Dialog open onOpenChange={() => onClose()} title="Caducidad de contrato">
+    <Dialog open onOpenChange={() => onClose()} title="Vencimiento de contrato">
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3 text-sm">
           {contract.customer && (
@@ -452,8 +423,9 @@ function ContractExpiryDialog({
             </div>
           )}
         </div>
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cerrar</Button>
+          {contract.customer ? <Link className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring" to={`/customers/${contract.customer.id}`}>Abrir ficha del cliente</Link> : null}
         </div>
       </div>
     </Dialog>
