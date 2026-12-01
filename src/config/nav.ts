@@ -78,7 +78,6 @@ export const navItems: NavItem[] = [
 		icon: CalendarDays,
 		description:
 			"Calendario de reuniones, renovaciones y contactos programados.",
-		enabled: false,
 	},
 	{
 		href: "/settings",
