@@ -11,13 +11,16 @@ export type TaskWithCustomer = TaskRow & {
   customer: { id: string; name: string; company: string | null } | null
 }
 
-export function useTasks(params?: { from?: string; to?: string; pendingNotices?: boolean }) {
+export function useTasks(userId: string | null, params?: { from?: string; to?: string; pendingNotices?: boolean }) {
   return useQuery<TaskWithCustomer[]>({
-    queryKey: queryKeys.tasks(params),
+    queryKey: queryKeys.tasks(userId, params),
+    enabled: userId !== null,
     queryFn: async () => {
+      if (!userId) return []
       let query = supabase
         .from('tasks')
         .select('*, customer:customers(id, name, company)')
+        .or(`entry_type.eq.agenda,assigned_to.eq.${userId},and(assigned_to.is.null,created_by.eq.${userId})`)
         .order('due_at', { ascending: true })
 
       if (params?.from) query = query.gte('due_at', params.from)
