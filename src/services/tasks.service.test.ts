@@ -45,10 +45,10 @@ describe('consultas de la agenda', () => {
 
   it('aísla las consultas por usuario y no carga entradas sin sesión', async () => {
     const filters = { pendingNotices: true }
-    const options = (userId: string | null) =>
-      useTasks(userId, filters) as unknown as { queryKey: unknown[]; enabled: boolean }
-    expect(options('profile-a').queryKey).not.toEqual(options('profile-b').queryKey)
-    expect(options(null).enabled).toBe(false)
+    const options = (result: unknown) =>
+      result as { queryKey: unknown[]; enabled: boolean }
+    expect(options(useTasks('profile-a', filters)).queryKey).not.toEqual(options(useTasks('profile-b', filters)).queryKey)
+    expect(options(useTasks(null, filters)).enabled).toBe(false)
     await expect(runQuery(useTasks(null, filters))).resolves.toEqual([])
     expect(mocks.calls).toEqual([])
   })
