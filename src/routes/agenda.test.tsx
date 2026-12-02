@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn().mockResolvedValue({}),
   update: vi.fn().mockResolvedValue({}),
   calendarTasks: [] as Record<string, unknown>[],
+  calendarContracts: [] as Record<string, unknown>[],
 }))
 vi.mock('../features/auth/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'user', role: 'admin' } }),
@@ -15,7 +16,9 @@ vi.mock('../components/forms/CustomerCombobox', () => ({ CustomerCombobox: () =>
 vi.mock('../components/ui/dialog', () => ({
   Dialog: ({ children }: { children: ReactNode }) => <div role="dialog">{children}</div>,
 }))
-vi.mock('../services/contracts.service', () => ({ useContractsForCalendar: () => ({ data: [] }) }))
+vi.mock('../services/contracts.service', () => ({
+  useContractsForCalendar: () => ({ data: mocks.calendarContracts }),
+}))
 vi.mock('../services/tasks.service', () => ({
   useTasks: (params: { pendingNotices?: boolean }) => ({
     data: params.pendingNotices
@@ -57,11 +60,88 @@ function change(element: HTMLInputElement | HTMLSelectElement, value: string) {
 afterEach(() => {
   vi.clearAllMocks()
   mocks.calendarTasks = []
+  mocks.calendarContracts = []
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
 describe('agenda', () => {
+  it('sitúa las entradas por hora y conserva los vencimientos sin hora en la semana', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    mocks.calendarTasks = [
+      {
+        id: 'first',
+        title: 'Primera llamada',
+        due_at: new Date(2026, 11, 2, 10, 5).toISOString(),
+        entry_type: 'agenda',
+        status: 'pending',
+        priority: 'medium',
+        customer: null,
+      },
+      {
+        id: 'second',
+        title: 'Segunda llamada',
+        due_at: new Date(2026, 11, 2, 10, 45).toISOString(),
+        entry_type: 'reminder',
+        status: 'pending',
+        priority: 'medium',
+        customer: null,
+      },
+      {
+        id: 'late',
+        title: 'Aviso tardío',
+        due_at: new Date(2026, 11, 3, 23, 50).toISOString(),
+        entry_type: 'notice',
+        status: 'pending',
+        priority: 'medium',
+        customer: null,
+      },
+    ]
+    mocks.calendarContracts = [
+      { id: 'contract', ends_at: '2026-12-02', customer: { id: 'client', name: 'Cliente' } },
+    ]
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => root.render(<AgendaRoute />))
+    act(() => button(container, 'Semana').click())
+    const morning = container.querySelector('[headers="agenda-day-2026-12-02 agenda-hour-10"]')!
+    expect(morning.textContent).toContain('10:05 · Agenda · Primera llamada')
+    expect(morning.textContent).toContain('10:45 · Recordatorio · Segunda llamada')
+    expect(
+      container.querySelector('[headers="agenda-day-2026-12-03 agenda-hour-23"]')?.textContent,
+    ).toContain('23:50 · Aviso · Aviso tardío')
+    expect(
+      container.querySelector('[headers="agenda-day-2026-12-02 agenda-no-time"]')?.textContent,
+    ).toContain('Vencimiento · Cliente')
+    act(() => button(morning, 'Primera llamada').click())
+    act(() => button(container, 'Editar').click())
+    expect(
+      container.querySelector('[role="dialog"] input:not([type])')?.getAttribute('value'),
+    ).toBe('Primera llamada')
+    act(() => root.unmount())
+    container.remove()
+  })
+
+  it('preselecciona el día al crear desde la cabecera semanal', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => root.render(<AgendaRoute />))
+    act(() => button(container, 'Semana').click())
+    act(() => container.querySelector<HTMLButtonElement>('#agenda-day-2026-12-03 button')!.click())
+    expect(
+      container.querySelector('[role="dialog"] input[type="date"]')?.getAttribute('value'),
+    ).toBe('2026-12-03')
+    act(() => root.unmount())
+    container.remove()
+  })
+
   it('conserva la vista de lista en móvil y permite abrir el día con más entradas', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 11, 2, 12))

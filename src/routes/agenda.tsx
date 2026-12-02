@@ -1,4 +1,4 @@
-import { Bell, ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react'
+import { Bell, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -11,10 +11,10 @@ import { contractStatusLabels } from '../config/constants'
 import {
   agendaGroups,
   calendarWeeks,
-  eventColor,
   type AgendaEvent,
   type AgendaFilter,
 } from '../features/agenda/agenda-events'
+import { AgendaTimeline } from '../features/agenda/AgendaTimeline'
 import { AgendaList, AgendaMonth } from '../features/agenda/AgendaViews'
 import {
   addDays,
@@ -149,7 +149,7 @@ export function AgendaRoute() {
           </Button>
         </div>
         <div
-          className="flex rounded-lg bg-sky-100 p-1 dark:bg-sky-950"
+          className="flex rounded-lg bg-violet-100 p-1 dark:bg-violet-950"
           role="group"
           aria-label="Vista de agenda"
         >
@@ -164,7 +164,12 @@ export function AgendaRoute() {
             <Button
               key={value}
               size="sm"
-              variant={view === value ? 'default' : 'ghost'}
+              variant="ghost"
+              className={
+                view === value
+                  ? 'bg-violet-700 text-white hover:bg-violet-800 hover:text-white'
+                  : undefined
+              }
               aria-pressed={view === value}
               onClick={() => setView(value)}
             >
@@ -186,7 +191,7 @@ export function AgendaRoute() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section
           aria-label="Calendario"
-          className="bg-card min-w-0 overflow-x-auto rounded-lg border border-sky-200 dark:border-sky-900"
+          className="bg-card min-w-0 overflow-x-auto rounded-lg border border-violet-200 dark:border-violet-900"
         >
           {taskError || contractError ? (
             <div className="p-4 text-sm">
@@ -227,52 +232,14 @@ export function AgendaRoute() {
               }}
             />
           ) : (
-            <div className="divide-border divide-y">
-              {Array.from({ length: view === 'week' ? 7 : 1 }, (_, i) => addDays(start, i)).map(
-                (date) => {
-                  const dayEvents = eventsByDay.get(dateKey(date)) ?? []
-                  return (
-                    <div
-                      key={dateKey(date)}
-                      className="grid gap-3 p-4 sm:grid-cols-[12rem_minmax(0,1fr)]"
-                    >
-                      <div>
-                        <h2 className="text-sm font-semibold capitalize">
-                          {date.toLocaleDateString('es-ES', {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'long',
-                          })}
-                        </h2>
-                        {canCreate && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openCreate(dateKey(date))}
-                          >
-                            <Plus className="size-4" /> Añadir entrada
-                          </Button>
-                        )}
-                      </div>
-                      <div className="space-y-1">
-                        {dayEvents.length ? (
-                          dayEvents.map((event) => (
-                            <EventButton
-                              key={`${event.kind}-${event.data.id}`}
-                              event={event}
-                              onSelect={setSelected}
-                              showTime
-                            />
-                          ))
-                        ) : (
-                          <p className="text-muted-foreground text-sm">Sin entradas</p>
-                        )}
-                      </div>
-                    </div>
-                  )
-                },
-              )}
-            </div>
+            <AgendaTimeline
+              start={start}
+              days={view === 'week' ? 7 : 1}
+              today={dateKey(today)}
+              eventsByDay={eventsByDay}
+              onOpen={setSelected}
+              onCreate={canCreate ? openCreate : undefined}
+            />
           )}
         </section>
         <aside
@@ -340,40 +307,6 @@ export function AgendaRoute() {
         <ContractExpiryDialog contract={selected.data} onClose={() => setSelected(null)} />
       )}
     </div>
-  )
-}
-
-function EventButton({
-  event,
-  onSelect,
-  showTime = false,
-}: {
-  event: AgendaEvent
-  onSelect: (event: AgendaEvent) => void
-  showTime?: boolean
-}) {
-  const isTask = event.kind === 'task'
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(event)}
-      className={cn(
-        'block w-full truncate rounded px-2 py-1 text-left text-xs font-medium',
-        eventColor(event),
-      )}
-    >
-      {isTask ? (
-        <>
-          {showTime && `${localTime(new Date(event.data.due_at))} · `}
-          {entryTypeLabels[event.data.entry_type ?? 'agenda']} · {event.data.title}
-        </>
-      ) : (
-        <>
-          <FileText className="mr-1 inline size-3" />
-          Caducidad · {event.data.customer?.name ?? 'Contrato'}
-        </>
-      )}
-    </button>
   )
 }
 
