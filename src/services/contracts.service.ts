@@ -479,27 +479,23 @@ export type ContractForCalendar = {
   customer: { id: string; name: string; company: string | null } | null
 }
 
-export function useContractsByMonth(month: string) {
+export function useContractsForCalendar(from: string, to: string) {
   return useQuery<ContractForCalendar[]>({
-    queryKey: ['contracts', 'calendar', month],
+    queryKey: ['contracts', 'calendar', from, to],
     queryFn: async () => {
-      const [year, m] = month.split('-').map(Number)
-      const start = `${month}-01`
-      const lastDay = new Date(year, m, 0).getDate()
-      const end = `${month}-${String(lastDay).padStart(2, '0')}`
       const { data, error } = await supabase
         .from('contracts')
         .select(
           'id, ends_at, provider, sales_channel, product, status, customer:customers(id, name, company)',
         )
         .not('ends_at', 'is', null)
-        .gte('ends_at', start)
-        .lte('ends_at', end)
+        .gte('ends_at', from)
+        .lt('ends_at', to)
         .order('ends_at', { ascending: true })
       if (error) throw error
       return (data ?? []) as ContractForCalendar[]
     },
-    enabled: !!month,
+    enabled: !!from && !!to,
   })
 }
 

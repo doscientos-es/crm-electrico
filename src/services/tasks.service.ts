@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import type { AgendaEntryType } from '../features/agenda/calendar'
 import { supabase } from '../lib/supabase'
 import type { InsertDto, Tables, UpdateDto } from '../types/database.types'
 import { queryKeys } from './query-keys'
 
-export type TaskRow = Tables<'tasks'>
+export type TaskRow = Tables<'tasks'> & { entry_type: AgendaEntryType }
 
 export type TaskWithCustomer = TaskRow & {
   customer: { id: string; name: string; company: string | null } | null
 }
 
-export function useTasks(params?: { month?: string }) {
+export function useTasks(params?: { from?: string; to?: string; pendingNotices?: boolean }) {
   return useQuery<TaskWithCustomer[]>({
     queryKey: queryKeys.tasks(params),
     queryFn: async () => {
@@ -18,12 +20,12 @@ export function useTasks(params?: { month?: string }) {
         .select('*, customer:customers(id, name, company)')
         .order('due_at', { ascending: true })
 
-      if (params?.month) {
-        const start = `${params.month}-01`
-        const [year, month] = params.month.split('-').map(Number)
-        const lastDay = new Date(year, month, 0).getDate()
-        const end = `${params.month}-${String(lastDay).padStart(2, '0')}T23:59:59`
-        query = query.gte('due_at', start).lte('due_at', end)
+      if (params?.from) query = query.gte('due_at', params.from)
+      if (params?.to) query = query.lt('due_at', params.to)
+      if (params?.pendingNotices) {
+        query = query
+          .in('entry_type', ['notice', 'reminder'])
+          .in('status', ['pending', 'in_progress'])
       }
 
       const { data, error } = await query
@@ -36,8 +38,12 @@ export function useTasks(params?: { month?: string }) {
 export function useCreateTask() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (dto: InsertDto<'tasks'>) => {
-      const { data, error } = await supabase.from('tasks').insert(dto as never).select().single()
+    mutationFn: async (dto: InsertDto<'tasks'> & { entry_type?: AgendaEntryType }) => {
+      const { data, error } = await supabase
+        .from('tasks')
+        .insert(dto as never)
+        .select()
+        .single()
       if (error) throw error
       return data as TaskRow
     },
@@ -48,8 +54,16 @@ export function useCreateTask() {
 export function useUpdateTask() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, ...dto }: UpdateDto<'tasks'> & { id: string }) => {
-      const { data, error } = await supabase.from('tasks').update(dto as never).eq('id', id).select().single()
+    mutationFn: async ({
+      id,
+      ...dto
+    }: UpdateDto<'tasks'> & { id: string; entry_type?: AgendaEntryType }) => {
+      const { data, error } = await supabase
+        .from('tasks')
+        .update(dto as never)
+        .eq('id', id)
+        .select()
+        .single()
       if (error) throw error
       return data as TaskRow
     },
@@ -61,8 +75,14 @@ export function useDeleteTask() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('tasks').delete().eq('id', id)
+      const { data, error } = await supabase
+        .from('tasks')
+        .delete()
+        .eq('id', id)
+        .select('id')
+        .single()
       if (error) throw error
+      if (!data) throw new Error('No se pudo eliminar la entrada')
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
   })

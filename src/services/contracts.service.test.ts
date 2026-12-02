@@ -28,6 +28,7 @@ import {
   fetchAllSettlementsForExport,
   useAllContracts,
   useContractStats,
+  useContractsForCalendar,
   useContractsDueForRenewal,
 } from './contracts.service'
 
@@ -41,6 +42,12 @@ describe('consultas de contratos', () => {
     mocks.pages.length = 0
   })
   afterEach(() => vi.useRealTimers())
+
+  it('consulta caducidades en todo el intervalo del calendario', async () => {
+    await runQuery(useContractsForCalendar('2026-12-28', '2027-01-04'))
+    expect(mocks.calls).toContainEqual(['gte', 'ends_at', '2026-12-28'])
+    expect(mocks.calls).toContainEqual(['lt', 'ends_at', '2027-01-04'])
+  })
 
   it('incluye activos marcados vencidos aunque no tengan fecha o venzan después de 60 días', async () => {
     vi.useFakeTimers()
