@@ -38,13 +38,25 @@ describe('consultas de la agenda', () => {
   })
 
   it('consulta el intervalo completo usando un límite final exclusivo', async () => {
-    await runQuery(useTasks({ from: '2026-12-28T00:00:00Z', to: '2027-01-04T00:00:00Z' }))
+    await runQuery(useTasks('profile-a', { from: '2026-12-28T00:00:00Z', to: '2027-01-04T00:00:00Z' }))
     expect(mocks.calls).toContainEqual(['gte', 'due_at', '2026-12-28T00:00:00Z'])
     expect(mocks.calls).toContainEqual(['lt', 'due_at', '2027-01-04T00:00:00Z'])
   })
 
+  it('aísla las consultas por usuario y no carga entradas sin sesión', async () => {
+    const filters = { pendingNotices: true }
+    const options = (userId: string | null) =>
+      useTasks(userId, filters) as unknown as { queryKey: unknown[]; enabled: boolean }
+    expect(options('profile-a').queryKey).not.toEqual(options('profile-b').queryKey)
+    expect(options(null).enabled).toBe(false)
+    await expect(runQuery(useTasks(null, filters))).resolves.toEqual([])
+    expect(mocks.calls).toEqual([])
+  })
+
+
   it('consulta solo avisos y recordatorios pendientes sin limitar el mes', async () => {
-    await runQuery(useTasks({ pendingNotices: true }))
+    await runQuery(useTasks('profile-a', { pendingNotices: true }))
+    expect(mocks.calls).toContainEqual(['or', 'entry_type.eq.agenda,assigned_to.eq.profile-a,and(assigned_to.is.null,created_by.eq.profile-a)'])
     expect(mocks.calls).toContainEqual(['in', 'entry_type', ['notice', 'reminder']])
     expect(mocks.calls).toContainEqual(['in', 'status', ['pending', 'in_progress']])
     expect(mocks.calls.some(([method]) => method === 'gte' || method === 'lt')).toBe(false)

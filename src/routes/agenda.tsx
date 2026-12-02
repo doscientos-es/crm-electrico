@@ -61,6 +61,11 @@ const statusLabels: Record<TaskStatus, string> = {
 
 export function AgendaRoute() {
   const { profile } = useAuth()
+  return <AgendaView key={profile?.id ?? 'no-session'} />
+}
+
+function AgendaView() {
+  const { profile } = useAuth()
   const canCreate = Boolean(profile?.role && profile.role !== 'viewer')
   const today = new Date()
   const [cursor, setCursor] = useState(() => new Date())
@@ -74,9 +79,9 @@ export function AgendaRoute() {
 
   const period = view === 'list' ? 'month' : view
   const { start, end } = calendarRange(cursor, period)
-  const taskQuery = useTasks({ from: start.toISOString(), to: end.toISOString() })
+  const taskQuery = useTasks(profile?.id ?? null, { from: start.toISOString(), to: end.toISOString() })
   const contractQuery = useContractsForCalendar(dateKey(start), dateKey(end))
-  const noticesQuery = useTasks({ pendingNotices: true })
+  const noticesQuery = useTasks(profile?.id ?? null, { pendingNotices: true })
 
   const eventsByDay = useMemo(
     () => agendaGroups(taskQuery.data ?? [], contractQuery.data ?? [], filter),
@@ -110,7 +115,7 @@ export function AgendaRoute() {
     <div className="h-full overflow-y-auto">
       <PageHeader
         title="Agenda"
-        description="Reuniones, renovaciones, avisos y recordatorios."
+        description="Reuniones, renovaciones, avisos y recordatorios. Solo tú ves tus avisos y recordatorios."
         action={
           canCreate ? (
             <Button onClick={() => openCreate()}>

@@ -20,7 +20,7 @@ vi.mock('../services/contracts.service', () => ({
   useContractsForCalendar: () => ({ data: mocks.calendarContracts }),
 }))
 vi.mock('../services/tasks.service', () => ({
-  useTasks: (params: { pendingNotices?: boolean }) => ({
+  useTasks: (_userId: string | null, params: { pendingNotices?: boolean }) => ({
     data: params.pendingNotices
       ? [
           {

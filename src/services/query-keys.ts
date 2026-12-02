@@ -10,5 +10,5 @@ export const queryKeys = {
 	documents: (filters?: unknown) => ["documents", filters] as const,
 	contracts: (filters?: unknown) => ["contracts", filters] as const,
 	incidents: (filters?: unknown) => ["incidents", filters] as const,
-	tasks: (filters?: unknown) => ["tasks", filters] as const,
+	tasks: (userId: string | null, filters?: unknown) => ["tasks", userId, filters] as const,
 };
