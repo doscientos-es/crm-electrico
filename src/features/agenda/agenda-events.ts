@@ -10,6 +10,19 @@ export type AgendaEvent =
 
 export type AgendaFilter = 'all' | AgendaEvent['kind']
 
+export function eventColor(event: AgendaEvent) {
+  if (event.kind === 'contract')
+    return 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300'
+  switch (event.data.entry_type) {
+    case 'notice':
+      return 'bg-orange-100 text-orange-900 dark:bg-orange-900/50 dark:text-orange-200'
+    case 'reminder':
+      return 'bg-fuchsia-100 text-fuchsia-900 dark:bg-fuchsia-900/50 dark:text-fuchsia-200'
+    default:
+      return 'bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200'
+  }
+}
+
 export function calendarWeeks(year: number, month: number): (Date | null)[][] {
   const offset = (new Date(year, month, 1).getDay() + 6) % 7
   const days = new Date(year, month + 1, 0).getDate()

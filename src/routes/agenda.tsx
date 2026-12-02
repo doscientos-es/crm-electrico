@@ -11,10 +11,11 @@ import { contractStatusLabels } from '../config/constants'
 import {
   agendaGroups,
   calendarWeeks,
+  eventColor,
   type AgendaEvent,
   type AgendaFilter,
 } from '../features/agenda/agenda-events'
-import { AgendaList, AgendaMonth, eventColor } from '../features/agenda/AgendaViews'
+import { AgendaList, AgendaMonth } from '../features/agenda/AgendaViews'
 import {
   addDays,
   calendarRange,
