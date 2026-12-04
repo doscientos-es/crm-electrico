@@ -107,11 +107,11 @@ export function DashboardRoute() {
       />
 
       {/* KPIs — Cartera */}
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-rose-200/80 bg-rose-200/60 dark:border-rose-800/40 dark:bg-rose-900/20 sm:grid-cols-4">
-        <Kpi title="Clientes activos" value={kpis.activeCount} icon={<Activity />} href="/customers?status=active" cellBg="bg-rose-50 hover:bg-rose-100/70 dark:bg-rose-950/50 dark:hover:bg-rose-900/50" />
-        <Kpi title="Contratos urgentes" value={kpis.urgentCount} icon={<CalendarClock />} href="/renewals?stage=urgent" cellBg="bg-rose-50 hover:bg-rose-100/70 dark:bg-rose-950/50 dark:hover:bg-rose-900/50" />
-        <Kpi title="Vencen este mes" value={kpis.thisMonthCount} icon={<Users />} href="/renewals" cellBg="bg-rose-50 hover:bg-rose-100/70 dark:bg-rose-950/50 dark:hover:bg-rose-900/50" />
-        <Kpi title="Contratos con incidencia" value={kpis.incidents} icon={<AlertTriangle />} highlight={kpis.incidents > 0 ? 'danger' : undefined} href="/incidents" cellBg="bg-rose-50 hover:bg-rose-100/70 dark:bg-rose-950/50 dark:hover:bg-rose-900/50" />
+      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-emerald-200/80 bg-emerald-200/60 dark:border-emerald-800/40 dark:bg-emerald-900/20 sm:grid-cols-4">
+        <Kpi title="Clientes activos" value={kpis.activeCount} icon={<Activity />} href="/customers?status=active" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
+        <Kpi title="Contratos urgentes" value={kpis.urgentCount} icon={<CalendarClock />} href="/renewals?stage=urgent" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
+        <Kpi title="Vencen este mes" value={kpis.thisMonthCount} icon={<Users />} href="/renewals" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
+        <Kpi title="Contratos con incidencia" value={kpis.incidents} icon={<AlertTriangle />} highlight={kpis.incidents > 0 ? 'danger' : undefined} href="/incidents" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
       </section>
 
       {/* KPIs — Contratos */}

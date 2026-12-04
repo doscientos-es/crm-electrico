@@ -154,7 +154,7 @@ function AgendaView() {
           </Button>
         </div>
         <div
-          className="flex rounded-lg bg-violet-100 p-1 dark:bg-violet-950"
+          className="flex rounded-lg bg-emerald-100 p-1 dark:bg-emerald-950"
           role="group"
           aria-label="Vista de agenda"
         >
@@ -172,7 +172,7 @@ function AgendaView() {
               variant="ghost"
               className={
                 view === value
-                  ? 'bg-violet-700 text-white hover:bg-violet-800 hover:text-white'
+                  ? 'bg-emerald-700 text-white hover:bg-emerald-800 hover:text-white'
                   : undefined
               }
               aria-pressed={view === value}
@@ -196,7 +196,7 @@ function AgendaView() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section
           aria-label="Calendario"
-          className="bg-card min-w-0 overflow-x-auto rounded-lg border border-violet-200 dark:border-violet-900"
+          className="bg-card min-w-0 overflow-x-auto rounded-lg border border-emerald-200 dark:border-emerald-900"
         >
           {taskError || contractError ? (
             <div className="p-4 text-sm">
