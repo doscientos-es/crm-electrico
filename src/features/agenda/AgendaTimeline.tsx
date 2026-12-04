@@ -69,7 +69,7 @@ export function AgendaTimeline({
       role="region"
       aria-label={days === 7 ? 'Horario semanal' : 'Horario diario'}
       tabIndex={0}
-      className="relative max-h-[42rem] overflow-auto focus-visible:ring-2 focus-visible:ring-emerald-600"
+      className="relative max-h-[42rem] overflow-auto focus-visible:ring-2 focus-visible:ring-brand"
     >
       <table
         className={cn('w-full table-fixed border-collapse text-sm', days === 7 && 'min-w-[56rem]')}
@@ -91,7 +91,7 @@ export function AgendaTimeline({
                   <div
                     className={cn(
                       'flex items-center justify-between gap-1 rounded-lg px-2 py-1',
-                      day === today && 'bg-emerald-700 text-white',
+                      day === today && 'bg-brand text-brand-foreground',
                     )}
                   >
                     <time
@@ -110,7 +110,7 @@ export function AgendaTimeline({
                         type="button"
                         aria-label={`Nueva entrada el ${displayDay(day)}`}
                         onClick={() => onCreate(day)}
-                        className="focus-visible:ring-ring inline-flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-emerald-200/40 focus-visible:ring-2"
+                        className="focus-visible:ring-ring inline-flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-brand-subtle focus-visible:ring-2"
                       >
                         <Plus size={15} aria-hidden="true" />
                       </button>

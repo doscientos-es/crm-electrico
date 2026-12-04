@@ -12,7 +12,7 @@ import { dashboardContractKpis, type ContractKpiIcon } from './dashboard-kpis'
 
 const renewalStageStyle: Record<string, { label: string; className: string }> = {
   overdue: { label: 'Vencido', className: 'text-destructive' },
-  urgent: { label: 'Urgente', className: 'text-amber-500' },
+  urgent: { label: 'Urgente', className: 'text-warning' },
   due: { label: 'Contactar', className: 'text-primary' },
 }
 
@@ -94,7 +94,7 @@ export function DashboardRoute() {
             <p className="mt-1 text-sm text-white/60">{appBrand.description} · Panel de gestión de cartera</p>
           </div>
           <div className="ml-auto shrink-0">
-            <Button asChild className="bg-amber-400 text-amber-950 hover:bg-amber-300 font-semibold">
+            <Button asChild className="bg-warning text-warning-foreground hover:bg-warning/80 font-semibold">
               <Link to="/renewals">Ver renovaciones</Link>
             </Button>
           </div>
@@ -107,15 +107,15 @@ export function DashboardRoute() {
       />
 
       {/* KPIs — Cartera */}
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-emerald-200/80 bg-emerald-200/60 dark:border-emerald-800/40 dark:bg-emerald-900/20 sm:grid-cols-4">
-        <Kpi title="Clientes activos" value={kpis.activeCount} icon={<Activity />} href="/customers?status=active" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
-        <Kpi title="Contratos urgentes" value={kpis.urgentCount} icon={<CalendarClock />} href="/renewals?stage=urgent" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
-        <Kpi title="Vencen este mes" value={kpis.thisMonthCount} icon={<Users />} href="/renewals" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
-        <Kpi title="Contratos con incidencia" value={kpis.incidents} icon={<AlertTriangle />} highlight={kpis.incidents > 0 ? 'danger' : undefined} href="/incidents" cellBg="bg-emerald-50 hover:bg-emerald-100/70 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50" />
+      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-brand-border bg-brand-border/60 sm:grid-cols-4">
+        <Kpi title="Clientes activos" value={kpis.activeCount} icon={<Activity />} href="/customers?status=active" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
+        <Kpi title="Contratos urgentes" value={kpis.urgentCount} icon={<CalendarClock />} href="/renewals?stage=urgent" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
+        <Kpi title="Vencen este mes" value={kpis.thisMonthCount} icon={<Users />} href="/renewals" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
+        <Kpi title="Contratos con incidencia" value={kpis.incidents} icon={<AlertTriangle />} highlight={kpis.incidents > 0 ? 'danger' : undefined} href="/incidents" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
       </section>
 
       {/* KPIs — Contratos */}
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-orange-200/80 bg-orange-200/60 dark:border-orange-800/40 dark:bg-orange-900/20 md:grid-cols-3 xl:grid-cols-9">
+      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-notice-border bg-notice-border/60 md:grid-cols-3 xl:grid-cols-9">
         {dashboardContractKpis.map((item) => {
           const value = contractStats[item.metric]
           return (
@@ -126,7 +126,7 @@ export function DashboardRoute() {
               icon={contractKpiIcons[item.icon]}
               highlight={item.highlight && value > 0 ? item.highlight : undefined}
               href={item.href}
-              cellBg="bg-orange-50 hover:bg-orange-100/70 dark:bg-orange-950/50 dark:hover:bg-orange-900/50"
+              cellBg="bg-notice-subtle hover:bg-notice-subtle/70"
             />
           )
         })}
@@ -169,7 +169,7 @@ export function DashboardRoute() {
 
 function Kpi({ title, value, icon, trend, highlight, href, cellBg }: { title: string; value: string | number; icon: React.ReactNode; trend?: number; highlight?: 'warning' | 'danger'; href?: string; cellBg?: string }) {
   const isPositive = (trend ?? 0) >= 0
-  const valueClass = highlight === 'danger' ? 'text-destructive' : highlight === 'warning' ? 'text-amber-500' : 'text-foreground'
+  const valueClass = highlight === 'danger' ? 'text-destructive' : highlight === 'warning' ? 'text-warning' : 'text-foreground'
   const baseBg = cellBg ?? 'bg-background'
   const content = (
     <>

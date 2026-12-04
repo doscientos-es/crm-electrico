@@ -44,10 +44,10 @@ function getActivityIcon(action: string, log: ActivityLogWithActor) {
 
 function getActivityIconBg(action: string): string {
   if (action.includes('deleted')) return 'bg-destructive/10 text-destructive'
-  if (action.includes('incident')) return 'bg-amber-100 text-amber-600'
-  if (action.includes('contract')) return 'bg-blue-100 text-blue-600'
-  if (action === 'renewal_contact') return 'bg-emerald-100 text-emerald-600'
-  if (action === 'customer_created') return 'bg-emerald-100 text-emerald-600'
+  if (action.includes('incident')) return 'bg-warning-subtle text-warning-subtle-foreground'
+  if (action.includes('contract')) return 'bg-info-subtle text-info-subtle-foreground'
+  if (action === 'renewal_contact') return 'bg-brand-subtle text-brand-subtle-foreground'
+  if (action === 'customer_created') return 'bg-success-subtle text-success-subtle-foreground'
   return 'bg-muted text-muted-foreground'
 }
 

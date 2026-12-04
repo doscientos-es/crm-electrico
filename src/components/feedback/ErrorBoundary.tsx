@@ -43,8 +43,8 @@ export class ErrorBoundary extends Component<Props, State> {
 function RootError({ error, onReset }: { error: Error; onReset: () => void }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-slate-50 p-8 text-center">
-      <div className="grid h-16 w-16 place-items-center rounded-full bg-red-100">
-        <AlertTriangle className="h-8 w-8 text-red-600" />
+      <div className="grid h-16 w-16 place-items-center rounded-full bg-destructive/10">
+        <AlertTriangle className="h-8 w-8 text-destructive" />
       </div>
       <div>
         <h1 className="text-2xl font-semibold text-slate-950">Algo ha ido mal</h1>
@@ -52,7 +52,7 @@ function RootError({ error, onReset }: { error: Error; onReset: () => void }) {
           La aplicacion ha encontrado un error inesperado. Puedes intentar recargar la pagina.
         </p>
         {import.meta.env.DEV && (
-          <pre className="mt-4 max-w-lg rounded-md bg-red-50 p-4 text-left text-xs text-red-700 overflow-auto">
+          <pre className="mt-4 max-w-lg rounded-md bg-destructive/5 p-4 text-left text-xs text-destructive overflow-auto">
             {error.message}
           </pre>
         )}
@@ -74,15 +74,15 @@ function RootError({ error, onReset }: { error: Error; onReset: () => void }) {
 /* ── Page: error dentro del layout (nav visible) ── */
 function PageError({ error, onReset }: { error: Error; onReset: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-5 rounded-xl border border-red-200 bg-red-50 p-10 text-center">
-      <div className="grid h-12 w-12 place-items-center rounded-full bg-red-100">
-        <AlertTriangle className="h-6 w-6 text-red-600" />
+    <div className="flex flex-col items-center justify-center gap-5 rounded-xl border border-destructive/30 bg-destructive/5 p-10 text-center">
+      <div className="grid h-12 w-12 place-items-center rounded-full bg-destructive/10">
+        <AlertTriangle className="h-6 w-6 text-destructive" />
       </div>
       <div>
         <p className="font-semibold text-slate-950">Error al cargar esta seccion</p>
         <p className="mt-1 text-sm text-slate-500">Ocurrio un problema inesperado. El resto de la aplicacion sigue funcionando.</p>
         {import.meta.env.DEV && (
-          <pre className="mt-3 rounded-md bg-red-100 p-3 text-left text-xs text-red-700 overflow-auto max-w-lg">
+          <pre className="mt-3 rounded-md bg-destructive/10 p-3 text-left text-xs text-destructive overflow-auto max-w-lg">
             {error.message}
           </pre>
         )}

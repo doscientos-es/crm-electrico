@@ -53,7 +53,7 @@ export function AgendaList({
                       className={cn(
                         'flex size-9 shrink-0 items-center justify-center rounded-lg',
                         contract
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                          ? 'bg-brand-subtle text-brand-subtle-foreground'
                           : 'bg-muted text-muted-foreground',
                       )}
                     >

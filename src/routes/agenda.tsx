@@ -39,10 +39,10 @@ import {
 import type { TaskPriority, TaskStatus } from '../types/database.types'
 
 const priorityStyles: Record<TaskPriority, string> = {
-  low: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
-  medium: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  high: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300',
-  urgent: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+  low: 'bg-info-subtle text-info-subtle-foreground',
+  medium: 'bg-warning-subtle text-warning-subtle-foreground',
+  high: 'bg-notice-subtle text-notice-subtle-foreground',
+  urgent: 'bg-destructive/10 text-destructive',
 }
 
 const priorityLabels: Record<TaskPriority, string> = {
@@ -154,7 +154,7 @@ function AgendaView() {
           </Button>
         </div>
         <div
-          className="flex rounded-lg bg-emerald-100 p-1 dark:bg-emerald-950"
+          className="flex rounded-lg bg-brand-subtle p-1"
           role="group"
           aria-label="Vista de agenda"
         >
@@ -172,7 +172,7 @@ function AgendaView() {
               variant="ghost"
               className={
                 view === value
-                  ? 'bg-emerald-700 text-white hover:bg-emerald-800 hover:text-white'
+                  ? 'bg-brand text-brand-foreground hover:bg-brand/90 hover:text-brand-foreground'
                   : undefined
               }
               aria-pressed={view === value}
@@ -196,7 +196,7 @@ function AgendaView() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section
           aria-label="Calendario"
-          className="bg-card min-w-0 overflow-x-auto rounded-lg border border-emerald-200 dark:border-emerald-900"
+          className="bg-card min-w-0 overflow-x-auto rounded-lg border border-brand-border"
         >
           {taskError || contractError ? (
             <div className="p-4 text-sm">
@@ -248,11 +248,11 @@ function AgendaView() {
           )}
         </section>
         <aside
-          className="rounded-lg border border-orange-200 bg-orange-50 p-4 dark:border-orange-900 dark:bg-orange-950/30"
+          className="rounded-lg border border-notice-border bg-notice-subtle p-4"
           aria-labelledby="pending-notices"
         >
           <h2 id="pending-notices" className="flex items-center gap-2 font-semibold">
-            <Bell className="size-4 text-orange-700 dark:text-orange-300" /> Avisos y recordatorios
+            <Bell className="size-4 text-notice-subtle-foreground" /> Avisos y recordatorios
           </h2>
           {noticesQuery.isError ? (
             <p role="alert" className="text-destructive mt-3 text-sm">
@@ -271,7 +271,7 @@ function AgendaView() {
                   key={task.id}
                   type="button"
                   onClick={() => setSelected({ kind: 'task', data: task })}
-                  className="bg-card block w-full rounded-lg border border-orange-200 p-3 text-left text-sm hover:border-orange-400 dark:border-orange-900"
+                  className="bg-card block w-full rounded-lg border border-notice-border p-3 text-left text-sm hover:border-notice"
                 >
                   <span className="block font-semibold">{task.title}</span>
                   <span className="text-muted-foreground mt-1 block text-xs">
