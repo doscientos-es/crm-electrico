@@ -1,12 +1,13 @@
 import type { ComponentProps } from 'react'
+
 import { Badge } from '../ui/badge'
 
 type BadgeVariant = ComponentProps<typeof Badge>['variant']
 
 function inferVariant(value: string): BadgeVariant {
   // "Pendiente de firma" debe ir antes que la comprobación de "Firm".
-  if (value === 'Nuevo') return 'violet'
-  if (value.includes('Pendiente') || value.includes('Pend')) return 'amber'
+  if (value === 'Nuevo') return 'brand'
+  if (value.includes('Pendiente') || value.includes('Pend')) return 'warning'
   if (
     value.includes('Ganado') ||
     value.includes('Acept') ||
@@ -16,8 +17,13 @@ function inferVariant(value: string): BadgeVariant {
     value.includes('Activo') ||
     value.includes('Renovado')
   )
-    return 'emerald'
-  if (value.includes('Perd') || value.includes('Rechaz') || value.includes('Cancel') || value.includes('Incid'))
+    return 'success'
+  if (
+    value.includes('Perd') ||
+    value.includes('Rechaz') ||
+    value.includes('Cancel') ||
+    value.includes('Incid')
+  )
     return 'destructive'
   if (
     value.includes('Urgente') ||
@@ -25,9 +31,9 @@ function inferVariant(value: string): BadgeVariant {
     value.includes('Envi') ||
     value.includes('Renovacion')
   )
-    return 'amber'
+    return 'warning'
   if (value.includes('curso') || value.includes('Program') || value.includes('tramita'))
-    return 'sky'
+    return 'info'
   return 'outline'
 }
 

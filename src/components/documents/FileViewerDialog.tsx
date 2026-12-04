@@ -1,5 +1,6 @@
 import { AlertTriangle, Download, ExternalLink, Eye, FileText, ImageIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
+
 import {
   getStorageSignedDownloadUrl,
   getStorageSignedUrl,
@@ -69,7 +70,11 @@ export function FileViewerDialog({
     }
   }, [open, source.bucket, source.file_name, source.file_path, canPreview, isImage])
 
-  const previewBadge = isPdf ? 'Vista PDF lista' : isImage ? 'Vista imagen lista' : 'Sin vista previa'
+  const previewBadge = isPdf
+    ? 'Vista PDF lista'
+    : isImage
+      ? 'Vista imagen lista'
+      : 'Sin vista previa'
 
   return (
     <Dialog
@@ -86,18 +91,18 @@ export function FileViewerDialog({
       }
     >
       <div className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3">
+        <div className="border-border bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="bg-primary/10 text-primary grid h-10 w-10 shrink-0 place-items-center rounded-full">
               {isImage ? <ImageIcon className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">{source.file_name}</p>
-              <p className="truncate text-xs text-muted-foreground">{source.file_path}</p>
+              <p className="text-foreground truncate text-sm font-semibold">{source.file_name}</p>
+              <p className="text-muted-foreground truncate text-xs">{source.file_path}</p>
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <Badge variant={canPreview ? 'emerald' : 'amber'}>{previewBadge}</Badge>
+            <Badge variant={canPreview ? 'success' : 'warning'}>{previewBadge}</Badge>
             {isImage && downloadUrl ? (
               <Button asChild variant="secondary" size="sm">
                 <a href={downloadUrl} download={source.file_name}>
@@ -114,10 +119,10 @@ export function FileViewerDialog({
             <iframe
               title={source.file_name}
               src={canDownload ? url : `${url}#toolbar=0&navpanes=0`}
-              className="h-[70dvh] w-full rounded-lg border border-border bg-background"
+              className="border-border bg-background h-[70dvh] w-full rounded-lg border"
             />
           ) : (
-            <div className="grid max-h-[70dvh] place-items-center overflow-auto rounded-lg border border-border bg-background p-2">
+            <div className="border-border bg-background grid max-h-[70dvh] place-items-center overflow-auto rounded-lg border p-2">
               <img
                 src={url}
                 alt={source.file_name}
@@ -126,15 +131,17 @@ export function FileViewerDialog({
             </div>
           )
         ) : canPreview && !urlError ? (
-          <div className="grid place-items-center rounded-lg border border-dashed border-border bg-muted/30 p-10 text-center">
-            <p className="text-sm text-muted-foreground">Cargando vista previa…</p>
+          <div className="border-border bg-muted/30 grid place-items-center rounded-lg border border-dashed p-10 text-center">
+            <p className="text-muted-foreground text-sm">Cargando vista previa…</p>
           </div>
         ) : (
-          <div className="grid place-items-center rounded-lg border border-dashed border-border bg-muted/30 p-10 text-center">
+          <div className="border-border bg-muted/30 grid place-items-center rounded-lg border border-dashed p-10 text-center">
             <div className="max-w-md">
-              <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" />
-              <h3 className="mt-3 text-base font-semibold text-foreground">No se puede mostrar el archivo</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <AlertTriangle className="text-warning mx-auto h-10 w-10" />
+              <h3 className="text-foreground mt-3 text-base font-semibold">
+                No se puede mostrar el archivo
+              </h3>
+              <p className="text-muted-foreground mt-2 text-sm">
                 No se pudo generar la URL firmada para este archivo.
               </p>
             </div>

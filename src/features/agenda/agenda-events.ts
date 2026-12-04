@@ -1,3 +1,4 @@
+import { toneSubtle } from '../../lib/tones'
 import type { ContractForCalendar } from '../../services/contracts.service'
 import type { TaskWithCustomer } from '../../services/tasks.service'
 import { dateKey } from './calendar'
@@ -11,15 +12,14 @@ export type AgendaEvent =
 export type AgendaFilter = 'all' | AgendaEvent['kind']
 
 export function eventColor(event: AgendaEvent) {
-  if (event.kind === 'contract')
-    return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+  if (event.kind === 'contract') return toneSubtle.brand
   switch (event.data.entry_type) {
     case 'notice':
-      return 'bg-orange-100 text-orange-900 dark:bg-orange-900/50 dark:text-orange-200'
+      return toneSubtle.notice
     case 'reminder':
-      return 'bg-teal-100 text-teal-900 dark:bg-teal-900/50 dark:text-teal-200'
+      return toneSubtle.reminder
     default:
-      return 'bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200'
+      return toneSubtle.info
   }
 }
 
