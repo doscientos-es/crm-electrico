@@ -2,6 +2,7 @@ import { type VariantProps, cva } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
 import type * as React from 'react'
 
+import { toneSubtle } from '~/lib/tones'
 import { cn } from '~/lib/utils'
 
 const badgeVariants = cva(
