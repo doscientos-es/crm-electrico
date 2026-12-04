@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
+
 import logoUrl from '../assets/media/logo.png'
 import { Button } from '../components/ui/button'
 import { Card, CardContent } from '../components/ui/card'
@@ -16,7 +17,11 @@ type Values = z.infer<typeof schema>
 export function ForgotPasswordRoute() {
   const [sent, setSent] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<Values>({
     resolver: zodResolver(schema),
   })
 
@@ -29,25 +34,32 @@ export function ForgotPasswordRoute() {
       if (error) setServerError(error.message)
       else setSent(true)
     } catch {
-      setServerError('No se ha podido solicitar el enlace. Comprueba tu conexión e inténtalo de nuevo.')
+      setServerError(
+        'No se ha podido solicitar el enlace. Comprueba tu conexión e inténtalo de nuevo.',
+      )
     }
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-muted p-4">
+    <main className="bg-muted grid min-h-dvh place-items-center p-4">
       <Card className="w-full max-w-sm">
         <CardContent className="p-8">
           <div className="mb-8">
-            <img src={logoUrl} alt={`Logo de ${appBrand.name}`} className="mb-5 h-auto w-full rounded-md object-contain" />
-            <h1 className="text-xl font-semibold text-foreground">Recuperar contraseña</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <img
+              src={logoUrl}
+              alt={`Logo de ${appBrand.name}`}
+              className="mb-5 h-auto w-full rounded-md object-contain"
+            />
+            <h1 className="text-foreground text-xl font-semibold">Recuperar contraseña</h1>
+            <p className="text-muted-foreground mt-1 text-sm">
               Introduce tu email y te enviaremos un enlace para restablecer tu contraseña.
             </p>
           </div>
           {sent ? (
             <div className="grid gap-4">
-              <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                Si existe una cuenta con ese email, recibirás un enlace. Revisa también la carpeta de spam.
+              <p className="bg-success-subtle text-success-subtle-foreground rounded-md px-3 py-2 text-sm">
+                Si existe una cuenta con ese email, recibirás un enlace. Revisa también la carpeta
+                de spam.
               </p>
               <Link to="/login" className="text-center text-sm underline underline-offset-4">
                 Volver al login
@@ -56,17 +68,29 @@ export function ForgotPasswordRoute() {
           ) : (
             <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
               <Field label="Email" error={errors.email?.message} required>
-                <Input {...register('email')} type="email" autoComplete="email" placeholder="ana@empresa.com" autoFocus />
+                <Input
+                  {...register('email')}
+                  type="email"
+                  autoComplete="email"
+                  placeholder="ana@empresa.com"
+                  autoFocus
+                />
               </Field>
               {serverError && (
-                <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <p
+                  role="alert"
+                  className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm"
+                >
                   {serverError}
                 </p>
               )}
               <Button type="submit" disabled={isSubmitting} className="w-full">
                 {isSubmitting ? 'Enviando…' : 'Enviar enlace'}
               </Button>
-              <Link to="/login" className="text-center text-xs text-muted-foreground underline underline-offset-4">
+              <Link
+                to="/login"
+                className="text-muted-foreground text-center text-xs underline underline-offset-4"
+              >
                 Volver al login
               </Link>
             </form>

@@ -33,7 +33,7 @@ function DaysBadge({ days }: { days: number | undefined }) {
         days < 0
           ? 'text-destructive'
           : days <= 30
-            ? 'text-amber-600 dark:text-amber-400'
+            ? 'text-warning-subtle-foreground'
             : 'text-muted-foreground',
       )}
     >
