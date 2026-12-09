@@ -2,14 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => {
   const calls: Array<[string, ...unknown[]]> = []
-  const pages: unknown[][] = []
+  const pages: Array<unknown[] | ((calls: readonly [string, ...unknown[]][]) => unknown[])> = []
   const query = new Proxy(
     {},
     {
       get: (_, name) =>
         name === 'then'
-          ? (resolve: (value: unknown) => void) =>
-              Promise.resolve({ data: pages.shift() ?? [], count: 0, error: null }).then(resolve)
+          ? (resolve: (value: unknown) => void) => {
+              const page = pages.shift()
+              const data = typeof page === 'function' ? page(calls) : (page ?? [])
+              return Promise.resolve({ data, count: 0, error: null }).then(resolve)
+            }
           : (...args: unknown[]) => {
               calls.push([String(name), ...args])
               return query
@@ -47,11 +50,50 @@ describe('consultas de contratos', () => {
     await runQuery(useContractsForCalendar('2026-12-28', '2027-01-04'))
     expect(mocks.calls).toContainEqual(['gte', 'ends_at', '2026-12-28'])
     expect(mocks.calls).toContainEqual(['lt', 'ends_at', '2027-01-04'])
-    expect(mocks.calls).toContainEqual(['eq', 'customer.status', 'active'])
+    expect(mocks.calls).toContainEqual(['eq', 'status', 'active'])
     expect(mocks.calls).toContainEqual(['is', 'customer.deleted_at', null])
     expect(mocks.calls.find(([method]) => method === 'select')?.[1]).toContain(
       'customer:customers!inner',
     )
+  })
+
+  it('incluye el contrato activo y no el contrato de baja del mismo cliente', async () => {
+    const customer = { id: 'mixed', status: 'active', deleted_at: null }
+    const rows = [
+      { id: 'active-contract', status: 'active', customer },
+      { id: 'terminated-contract', status: 'terminated', customer },
+      { id: 'cancelled-contract', status: 'cancelled', customer },
+      { id: 'pending-contract', status: 'pending_signature', customer },
+      {
+        id: 'active-with-pending-recovery',
+        status: 'active',
+        customer: { id: 'other', status: 'pending_recovery', deleted_at: null },
+      },
+      {
+        id: 'active-with-deleted-customer',
+        status: 'active',
+        customer: { id: 'deleted', status: 'active', deleted_at: '2026-12-01' },
+      },
+    ]
+    // Simulate PostgREST evaluating the equality conditions sent by the hook.
+    mocks.pages.push((calls) =>
+      calls
+        .filter(([method]) => method === 'eq' || method === 'is')
+        .reduce(
+          (visible, [, column, value]) =>
+            visible.filter((row) => {
+              if (column === 'status') return row.status === value
+              if (column === 'customer.status') return row.customer.status === value
+              if (column === 'customer.deleted_at') return row.customer.deleted_at === value
+              throw new Error(`Unexpected calendar predicate: ${column}`)
+            }),
+          rows,
+        ),
+    )
+    const result = (await runQuery(useContractsForCalendar('2026-12-01', '2027-01-01'))) as {
+      id: string
+    }[]
+    expect(result.map(({ id }) => id)).toEqual(['active-contract', 'active-with-pending-recovery'])
   })
 
   it('incluye activos marcados vencidos aunque no tengan fecha o venzan después de 60 días', async () => {
