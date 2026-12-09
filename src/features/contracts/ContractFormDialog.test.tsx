@@ -94,9 +94,10 @@ describe('formulario de contrato con incidencia', () => {
           .querySelector('form')!
           .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
       )
-      expect(container.textContent).toContain('Indica la fecha final de renovación')
-      expect(mocks.create).not.toHaveBeenCalled()
-      expect(mocks.update).not.toHaveBeenCalled()
+      expect(mode === 'crear' ? mocks.create : mocks.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: 'active', renewal_followup_status: 'expired', renewal_ends_at: null }),
+        expect.anything(),
+      )
       const date = container.querySelector<HTMLInputElement>('[name="renewal_ends_at"]')!
       await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(

@@ -62,6 +62,25 @@ describe('consultas de la agenda', () => {
     expect(mocks.calls.some(([method]) => method === 'gte' || method === 'lt')).toBe(false)
   })
 
+  it('mantiene entradas personales y de clientes activos, también en avisos', async () => {
+    const personal = { id: 'personal', customer_id: null, customer: null }
+    const active = { id: 'active', customer_id: 'a', customer: { status: 'active', deleted_at: null } }
+    mocks.result.data = [
+      personal,
+      active,
+      { id: 'inactive', customer_id: 'b', customer: { status: 'inactive', deleted_at: null } },
+      { id: 'recovering', customer_id: 'c', customer: { status: 'pending_recovery', deleted_at: null } },
+      { id: 'new', customer_id: 'd', customer: { status: 'new', deleted_at: null } },
+      { id: 'removed', customer_id: 'e', customer: { status: 'active', deleted_at: '2026-01-01' } },
+      { id: 'inaccessible', customer_id: 'f', customer: null },
+    ]
+
+    await expect(runQuery(useTasks('profile-a'))).resolves.toEqual([personal, active])
+    await expect(runQuery(useTasks('profile-a', { pendingNotices: true }))).resolves.toEqual([
+      personal, active,
+    ])
+  })
+
   it('no confirma la eliminación si no se ha eliminado ninguna entrada', async () => {
     mocks.result.data = null
     const mutation = useDeleteTask() as unknown as { mutationFn: (id: string) => Promise<void> }

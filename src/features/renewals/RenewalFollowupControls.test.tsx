@@ -30,7 +30,7 @@ describe('seguimiento de renovaciones', () => {
     expect(button.getAttribute('aria-pressed')).toBe(String(status === 'paused' || status === 'expired'))
   })
 
-  it('requiere una fecha antes de guardar el seguimiento vencido sin modificar el contrato', () => {
+  it('permite guardar el seguimiento vencido con y sin fecha sin modificar el contrato', () => {
     act(() => root.render(<RenewalStatusControls contractId="c1" status={null} canEdit />))
     expect(container.querySelector('[role=group]')?.getAttribute('aria-label')).toBe('Seguimiento: Sin marcar')
     expect(mocks.updateContract).not.toHaveBeenCalled()
@@ -40,9 +40,11 @@ describe('seguimiento de renovaciones', () => {
     act(() => buttons[0].click())
     expect(mocks.updateContract).not.toHaveBeenCalled()
     const input = container.querySelector<HTMLInputElement>('input[type=date]')!
-    expect(input.required).toBe(true)
+    expect(input.required).toBe(false)
     act(() => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
-    expect(mocks.updateContract).not.toHaveBeenCalled()
+    expect(mocks.updateContract).toHaveBeenLastCalledWith(
+      { id: 'c1', renewal_followup_status: 'expired', renewal_ends_at: null }, expect.any(Object),
+    )
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '2027-06-15')
       input.dispatchEvent(new Event('input', { bubbles: true }))

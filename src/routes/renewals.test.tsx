@@ -46,3 +46,27 @@ it('muestra y filtra los días según la nueva fecha, sin cambiar el vencimiento
   act(() => root.unmount())
   container.remove()
 })
+
+it('mantiene el seguimiento manual sin calcular días cuando no hay vencimiento real', () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const originalDate = mocks.contracts[0].renewal_ends_at
+  mocks.contracts[0].renewal_ends_at = '0001-01-01'
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  try {
+    act(() => root.render(<MemoryRouter initialEntries={['/renewals']}><RenewalsRoute /></MemoryRouter>))
+    expect(container.textContent).toContain('Sin fecha de vencimiento')
+    expect(container.textContent).toContain('Activo renovación vencida')
+    expect(container.textContent).not.toContain('ene 1')
+    expect(container.textContent).not.toMatch(/-\d{6}d/)
+    const stage = Array.from(container.querySelectorAll('select')).find((select) =>
+      Array.from(select.options).some((option) => option.value === 'overdue'))!
+    act(() => { stage.value = 'overdue'; stage.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(container.textContent).toContain('Sin renovaciones pendientes')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    mocks.contracts[0].renewal_ends_at = originalDate
+  }
+})
