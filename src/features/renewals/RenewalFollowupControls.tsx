@@ -7,19 +7,19 @@ import { Field, Input, Textarea } from '../../components/ui/input'
 import { useToastError } from '../../hooks/use-toast-error'
 import { useUpdateContract } from '../../services/contracts.service'
 import { useUpdateCustomerNotes } from '../../services/customers.service'
-import { renewalFollowupLabels, type RenewalFollowupStatus } from './renewal-followup'
+import { knownRenewalDate, renewalFollowupLabels, type RenewalFollowupStatus } from './renewal-followup'
 
 export function RenewalStatusControls({ contractId, status, renewalEndsAt, canEdit }: {
   contractId: string; status: RenewalFollowupStatus | null | undefined; renewalEndsAt?: string | null; canEdit: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [date, setDate] = useState(renewalEndsAt ?? '')
+  const [date, setDate] = useState(knownRenewalDate(renewalEndsAt) ?? '')
   const update = useUpdateContract()
   const onError = useToastError()
 
   function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!date || update.isPending) return
+    if (!knownRenewalDate(date) || update.isPending) return
     update.mutate({ id: contractId, renewal_followup_status: 'expired', renewal_ends_at: date }, {
       onSuccess: () => { toast.success('Seguimiento de renovación actualizado'); setOpen(false) }, onError,
     })
@@ -31,7 +31,7 @@ export function RenewalStatusControls({ contractId, status, renewalEndsAt, canEd
       <Button type="button" size="xs" variant="outline"
         aria-label="Renovación vencida" title="Marcar o editar renovación vencida"
         aria-pressed={status === 'expired' || status === 'paused'} disabled={!canEdit || update.isPending}
-        onClick={() => { setDate(renewalEndsAt ?? ''); setOpen(true) }}>
+        onClick={() => { setDate(knownRenewalDate(renewalEndsAt) ?? ''); setOpen(true) }}>
         <AlertTriangle aria-hidden="true" /> Vencida
       </Button>
       {open && <Dialog open onOpenChange={(value) => { if (!value && !update.isPending) setOpen(false) }}
@@ -40,7 +40,7 @@ export function RenewalStatusControls({ contractId, status, renewalEndsAt, canEd
           <Field label="Fecha final de renovación" required>
             <Input type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
           </Field>
-          <Button type="submit" disabled={!date || update.isPending}>{update.isPending ? 'Guardando…' : 'Guardar'}</Button>
+          <Button type="submit" disabled={!knownRenewalDate(date) || update.isPending}>{update.isPending ? 'Guardando…' : 'Guardar'}</Button>
         </form>
       </Dialog>}
     </div>

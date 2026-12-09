@@ -486,8 +486,10 @@ export function useContractsForCalendar(from: string, to: string) {
       const { data, error } = await supabase
         .from('contracts')
         .select(
-          'id, ends_at, provider, sales_channel, product, status, customer:customers(id, name, company)',
+          'id, ends_at, provider, sales_channel, product, status, customer:customers!inner(id, name, company)',
         )
+        .eq('customer.status', 'active')
+        .is('customer.deleted_at', null)
         .not('ends_at', 'is', null)
         .gte('ends_at', from)
         .lt('ends_at', to)

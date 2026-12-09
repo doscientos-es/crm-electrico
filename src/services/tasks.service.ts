@@ -8,7 +8,7 @@ import { queryKeys } from './query-keys'
 export type TaskRow = Tables<'tasks'> & { entry_type: AgendaEntryType }
 
 export type TaskWithCustomer = TaskRow & {
-  customer: { id: string; name: string; company: string | null } | null
+  customer: Pick<Tables<'customers'>, 'id' | 'name' | 'company' | 'status' | 'deleted_at'> | null
 }
 
 export function useTasks(userId: string | null, params?: { from?: string; to?: string; pendingNotices?: boolean }) {
@@ -19,7 +19,7 @@ export function useTasks(userId: string | null, params?: { from?: string; to?: s
       if (!userId) return []
       let query = supabase
         .from('tasks')
-        .select('*, customer:customers(id, name, company)')
+        .select('*, customer:customers(id, name, company, status, deleted_at)')
         .or(`entry_type.eq.agenda,assigned_to.eq.${userId},and(assigned_to.is.null,created_by.eq.${userId})`)
         .order('due_at', { ascending: true })
 
@@ -33,7 +33,11 @@ export function useTasks(userId: string | null, params?: { from?: string; to?: s
 
       const { data, error } = await query
       if (error) throw error
-      return data as TaskWithCustomer[]
+      // Keep genuine personal entries, but do not treat an unavailable customer as personal.
+      return ((data ?? []) as TaskWithCustomer[]).filter(
+        ({ customer_id, customer }) =>
+          customer_id === null || (customer?.status === 'active' && customer.deleted_at === null),
+      )
     },
   })
 }

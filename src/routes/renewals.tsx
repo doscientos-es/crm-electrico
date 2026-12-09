@@ -112,7 +112,7 @@ export function RenewalsRoute() {
       const matchesOwner = owner === 'all' || contract.customer?.assigned_to === owner
       const matchesProvider = provider === 'all' || contract.provider === provider
       const matchesStart = !startsFrom || (contract.starts_at ?? '') >= startsFrom
-      const matchesEnd = !endsTo || (renewalEndDate ?? '') <= endsTo
+      const matchesEnd = !endsTo || (renewalEndDate !== null && renewalEndDate <= endsTo)
       return (
         inStage && matchesSearch && matchesOwner && matchesProvider && matchesStart && matchesEnd
       )
@@ -247,7 +247,7 @@ export function RenewalsRoute() {
                 <Td variant="muted">{contract.provider ?? '—'}</Td>
                 <Td variant="muted">{contract.sales_channel ?? '—'}</Td>
                 <Td variant="muted">{contract.cups ?? '—'}</Td>
-                <Td variant="muted">{formatDate(renewalEndDate ?? undefined)}</Td>
+                <Td variant="muted">{renewalEndDate ? formatDate(renewalEndDate) : 'Sin fecha de vencimiento'}</Td>
                 <Td>
                   <DaysBadge days={days} />
                 </Td>

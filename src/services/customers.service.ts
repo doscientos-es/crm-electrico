@@ -144,6 +144,10 @@ export function useUpdateCustomer() {
 			qc.invalidateQueries({ queryKey: queryKeys.customers() });
 			qc.invalidateQueries({ queryKey: queryKeys.customer(vars.id) });
 			qc.invalidateQueries({ queryKey: ["contracts", "renewal"] });
+			if (vars.status !== undefined || vars.deleted_at !== undefined) {
+				qc.invalidateQueries({ queryKey: ["contracts", "calendar"] });
+				qc.invalidateQueries({ queryKey: ["tasks"] });
+			}
 		},
 	});
 }

@@ -47,6 +47,11 @@ describe('consultas de contratos', () => {
     await runQuery(useContractsForCalendar('2026-12-28', '2027-01-04'))
     expect(mocks.calls).toContainEqual(['gte', 'ends_at', '2026-12-28'])
     expect(mocks.calls).toContainEqual(['lt', 'ends_at', '2027-01-04'])
+    expect(mocks.calls).toContainEqual(['eq', 'customer.status', 'active'])
+    expect(mocks.calls).toContainEqual(['is', 'customer.deleted_at', null])
+    expect(mocks.calls.find(([method]) => method === 'select')?.[1]).toContain(
+      'customer:customers!inner',
+    )
   })
 
   it('incluye activos marcados vencidos aunque no tengan fecha o venzan después de 60 días', async () => {
