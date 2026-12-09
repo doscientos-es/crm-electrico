@@ -489,7 +489,7 @@ export function useContractsForCalendar(from: string, to: string) {
         .select(
           'id, ends_at, provider, sales_channel, product, status, customer:customers!inner(id, name, company)',
         )
-        .eq('customer.status', 'active')
+        .eq('status', 'active')
         .is('customer.deleted_at', null)
         .not('ends_at', 'is', null)
         .gte('ends_at', from)
