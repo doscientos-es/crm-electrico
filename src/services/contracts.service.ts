@@ -107,6 +107,7 @@ function invalidateContractCustomerQueries(qc: ReturnType<typeof useQueryClient>
   qc.invalidateQueries({ queryKey: ['contracts'], exact: false })
   qc.invalidateQueries({ queryKey: ['customers'], exact: false })
   qc.invalidateQueries({ queryKey: ['customer'], exact: false })
+  qc.invalidateQueries({ queryKey: ['tasks'], exact: false })
   // stats query uses staleTime:0 but explicit invalidation ensures
   // dashboard refreshes immediately after any mutation in the same session
   qc.invalidateQueries({ queryKey: ['contracts', 'stats'], exact: false })

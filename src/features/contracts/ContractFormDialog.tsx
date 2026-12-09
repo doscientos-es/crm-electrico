@@ -30,7 +30,7 @@ import {
 } from '../../services/contracts.service'
 import { useCustomer } from '../../services/customers.service'
 import { useAuth } from '../auth/AuthContext'
-import { activeExpiredFilter, renewalFollowupLabels } from '../renewals/renewal-followup'
+import { knownRenewalDate, activeExpiredFilter, renewalFollowupLabels } from '../renewals/renewal-followup'
 
 function SectionHeader({ title, description }: { title: string; description?: string }) {
   return (
@@ -147,7 +147,7 @@ export function ContractFormDialog({
       supply_postal_code: source?.supply_postal_code ?? '',
       starts_at: contract?.starts_at?.slice(0, 10) ?? '',
       ends_at: contract?.ends_at?.slice(0, 10) ?? '',
-      renewal_ends_at: contract?.renewal_ends_at ?? '',
+      renewal_ends_at: knownRenewalDate(contract?.renewal_ends_at) ?? '',
       terminated_at: contract?.terminated_at?.slice(0, 10) ?? '',
       settlement_status: contract?.settlement_status ?? (isEditing ? '' : 'pending'),
       settlement_date: contract?.settlement_date ?? '',
@@ -278,9 +278,8 @@ export function ContractFormDialog({
 
           {contractStatus === activeExpiredFilter && (
             <Field
-              label="Fecha final de renovación"
+              label="Fecha final de renovación (opcional)"
               error={errors.renewal_ends_at?.message}
-              required
             >
               <Input type="date" {...register('renewal_ends_at')} />
             </Field>

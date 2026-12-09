@@ -19,8 +19,9 @@ export function RenewalStatusControls({ contractId, status, renewalEndsAt, canEd
 
   function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!knownRenewalDate(date) || update.isPending) return
-    update.mutate({ id: contractId, renewal_followup_status: 'expired', renewal_ends_at: date }, {
+    const renewalDate = knownRenewalDate(date)
+    if ((date && !renewalDate) || update.isPending) return
+    update.mutate({ id: contractId, renewal_followup_status: 'expired', renewal_ends_at: renewalDate }, {
       onSuccess: () => { toast.success('Seguimiento de renovación actualizado'); setOpen(false) }, onError,
     })
   }
@@ -35,12 +36,12 @@ export function RenewalStatusControls({ contractId, status, renewalEndsAt, canEd
         <AlertTriangle aria-hidden="true" /> Vencida
       </Button>
       {open && <Dialog open onOpenChange={(value) => { if (!value && !update.isPending) setOpen(false) }}
-        title="Renovación vencida" description="Indica la fecha final de renovación para calcular los días restantes." size="sm">
+        title="Renovación vencida" description="Si no sabes la fecha, puedes dejarla en blanco." size="sm">
         <form className="grid gap-4" onSubmit={save}>
-          <Field label="Fecha final de renovación" required>
-            <Input type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
+          <Field label="Fecha final de renovación (opcional)">
+            <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
           </Field>
-          <Button type="submit" disabled={!knownRenewalDate(date) || update.isPending}>{update.isPending ? 'Guardando…' : 'Guardar'}</Button>
+          <Button type="submit" disabled={(!!date && !knownRenewalDate(date)) || update.isPending}>{update.isPending ? 'Guardando…' : 'Guardar'}</Button>
         </form>
       </Dialog>}
     </div>

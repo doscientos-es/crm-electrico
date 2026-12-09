@@ -30,7 +30,7 @@ export function getRenewalEndDate(contract: {
   renewal_ends_at?: string | null
 }) {
   const endDate = contract.renewal_followup_status === 'expired'
-    ? contract.renewal_ends_at ?? contract.ends_at
+    ? contract.renewal_ends_at
     : contract.ends_at
   return knownRenewalDate(endDate)
 }

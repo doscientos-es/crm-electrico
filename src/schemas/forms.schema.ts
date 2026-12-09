@@ -60,9 +60,5 @@ export const contractSchema = z
     message: 'Indica el motivo de la incidencia',
     path: ['incident_reason'],
   })
-  .refine((values) => values.status !== 'active_renewal_expired' || !!values.renewal_ends_at, {
-    message: 'Indica la fecha final de renovación',
-    path: ['renewal_ends_at'],
-  })
 
 export type ContractFormValues = z.infer<typeof contractSchema>
