@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { appBrand } from '~/config/nav'
 import { PageHeader } from '../components/data-table/Toolbar'
 import { Avatar, AvatarFallback } from '../components/ui/avatar'
+import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Dialog } from '../components/ui/dialog'
@@ -25,7 +26,7 @@ import { cn } from '../lib/utils'
 import { fetchAllContractsForExport } from '../services/contracts.service'
 import { fetchAllCustomersForExport, useCreateCustomer, useCustomers } from '../services/customers.service'
 import { useOrganization, useUpdateOrganization } from '../services/organization.service'
-import { useCreateMember, useDeleteProfile, useProfiles, useUpdateProfile } from '../services/profiles.service'
+import { useCreateMember, useDeleteProfile, useProfiles, useUpdateProfile, type ProfileRow } from '../services/profiles.service'
 import type { AppRole } from '../types/database.types'
 
 // ─── Appearance Tab ──────────────────────────────────────────────────────────
@@ -385,6 +386,43 @@ const ROLE_OPTIONS: Array<{ value: AssignableRole; label: string; description: s
   { value: 'sales', label: 'Comercial', description: 'Solo su cartera asignada' },
 ]
 
+function CommercialAccessAction({ profile }: { profile: ProfileRow }) {
+  const [open, setOpen] = useState(false)
+  const updateProfile = useUpdateProfile()
+  const isActive = profile.is_active !== false
+  const action = isActive ? 'Desactivar acceso' : 'Activar acceso'
+
+  function changeAccess() {
+    updateProfile.mutate({ id: profile.id, is_active: !isActive }, {
+      onSuccess: () => {
+        setOpen(false)
+        toast.success(isActive ? 'Acceso del comercial desactivado' : 'Acceso del comercial activado')
+      },
+      onError: () => toast.error('No se pudo cambiar el acceso. Inténtalo de nuevo.'),
+    })
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      size="sm"
+      title={action}
+      description={isActive
+        ? `${profile.full_name} perderá el acceso al CRM. Sus clientes e historial se conservarán.`
+        : `${profile.full_name} podrá volver a entrar al CRM y consultar su cartera.`}
+      trigger={<Button size="sm" variant="outline" aria-label={`${action} de ${profile.full_name}`}>{action}</Button>}
+    >
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
+        <Button size="sm" variant={isActive ? 'destructive' : 'default'} disabled={updateProfile.isPending} onClick={changeAccess}>
+          {updateProfile.isPending ? 'Guardando…' : action}
+        </Button>
+      </div>
+    </Dialog>
+  )
+}
+
 function TeamTab() {
   const { profile: currentUser } = useAuth()
   const { data: profiles = [] } = useProfiles()
@@ -419,6 +457,7 @@ function TeamTab() {
             const assigned = customers.filter((c) => c.assigned_to === profile.id).length
             const fullAccess = profile.role === 'owner' || profile.role === 'admin'
             const isMe = profile.id === currentUser?.id
+            const isActive = profile.is_active !== false
             return (
               <Tr key={profile.id} hover>
                 <Td>
@@ -436,13 +475,22 @@ function TeamTab() {
                   </div>
                 </Td>
                 <Td variant="muted" className="text-sm">{ROLE_LABELS[profile.role] ?? profile.role}</Td>
-                <Td variant="muted" className="text-sm">{fullAccess ? 'Cartera completa' : 'Solo su cartera'}</Td>
+                <Td variant="muted" className="text-sm">
+                  {profile.role === 'sales' ? (
+                    <Badge variant={isActive ? 'success' : 'secondary'}>
+                      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                      {isActive ? 'Activo' : 'Desactivado'}
+                    </Badge>
+                  ) : fullAccess ? 'Cartera completa' : 'Solo su cartera'}
+                </Td>
                 <Td variant="muted" className="text-sm">{assigned}</Td>
                 <Td>
                   {canEditRoles ? (
                     <div className="grid gap-2 sm:min-w-60">
                       <Select
                         value={profile.role}
+                        aria-label={`Rol de ${profile.full_name}`}
+                        disabled={!isActive}
                         onChange={(e) => updateProfile.mutate({ id: profile.id, role: e.target.value as AppRole })}
                       >
                         {ROLE_OPTIONS.map((option) => (
@@ -452,6 +500,9 @@ function TeamTab() {
                       <p className="text-xs text-muted-foreground">
                         {ROLE_OPTIONS.find((option) => option.value === profile.role)?.description}
                       </p>
+                      {profile.role === 'sales' && (
+                        <div><CommercialAccessAction profile={profile} /></div>
+                      )}
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">Solo lectura</p>

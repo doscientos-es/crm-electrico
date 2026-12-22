@@ -46,16 +46,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let cancelled = false
 
-    void fetchProfileById(userId)
-      .then((nextProfile) => {
-        if (!cancelled) setProfile(nextProfile)
-      })
-      .finally(() => {
-        if (!cancelled) setIsProfileLoading(false)
-      })
+    let requestId = 0
+    const refreshProfile = async () => {
+      const request = ++requestId
+      const nextProfile = await fetchProfileById(userId)
+      if (cancelled || request !== requestId) return
+      setProfile((previous) => nextProfile ?? previous)
+      setIsProfileLoading(false)
+    }
+
+    void refreshProfile()
+    window.addEventListener('focus', refreshProfile)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshProfile()
+    }, 60_000)
 
     return () => {
       cancelled = true
+      window.removeEventListener('focus', refreshProfile)
+      window.clearInterval(timer)
     }
   }, [isAuthInitialized, session?.user.id])
 
