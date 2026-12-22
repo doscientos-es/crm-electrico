@@ -4,6 +4,7 @@ import { useEffect, useRef, type Ref } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import logo from '../assets/media/logo.png'
 import { Button } from '../components/ui/button'
+import { contractStatusLabels } from '../config/constants'
 import { useAuth } from '../features/auth/AuthContext'
 import { formatDate } from '../lib/formatters'
 import { fetchCustomerSummary } from '../services/customer-summary.service'
@@ -57,6 +58,7 @@ function CustomerDetails({ customer }: { customer: Summary['customer'] }) {
     ['Persona de contacto', contactName !== customerName ? contactName : null],
     ['Teléfono', customer.phone],
     ['Correo electrónico', customer.email],
+    ['Comercial asignado', customer.commercial?.full_name],
     ['Dirección', postalAddress],
     ['Dirección de correspondencia', mailingAddress !== postalAddress ? mailingAddress : null],
     ['IBAN', customer.iban],
@@ -74,6 +76,7 @@ function CustomerDetails({ customer }: { customer: Summary['customer'] }) {
 
 function Supply({ contract }: { contract: Summary['contracts'][number] }) {
   const location = address(contract.supply_address, contract.supply_postal_code, contract.supply_city, contract.supply_province)
+  const status = contractStatusLabels[contract.status as keyof typeof contractStatusLabels] ?? contract.status
   const term = [
     contract.starts_at && `Desde el ${formatDate(contract.starts_at)}`,
     contract.ends_at && `Hasta el ${formatDate(contract.ends_at)}`,
@@ -86,13 +89,18 @@ function Supply({ contract }: { contract: Summary['contracts'][number] }) {
   return (
     <li className="customer-print-supply">
       <header className="customer-print-supply-header">
-        <h3>{contract.provider || contract.product || 'Suministro energético'}</h3>
+        <div className="customer-print-supply-title">
+          <h3>{contract.provider || contract.product || 'Suministro energético'}</h3>
+          {status && <span className="customer-print-contract-status">{status}</span>}
+        </div>
         {location && <p>{location}</p>}
       </header>
       <Fields entries={[
+        ['CUPS', contract.cups],
         ['Producto', contract.provider && contract.provider !== contract.product ? contract.product : null],
         ['Tarifa', contract.tariff_type],
         ['Vigencia', term],
+        ['Fecha de baja', contract.terminated_at ? formatDate(contract.terminated_at) : null],
         ['Precio de la energía', measurement(contract.energy_price_eur, '€/kWh')],
         ['Potencia', measurement(contract.power_kw, 'kW')],
         ['Consumo anual', measurement(contract.annual_consumption_kwh, 'kWh')],
@@ -124,7 +132,7 @@ function SummaryDocument({ data, logoRef }: { data: Summary; logoRef: Ref<HTMLIm
       <CustomerDetails customer={customer} />
 
       <section className="customer-print-section">
-        <h2>Suministros</h2>
+        <h2>Contratos y suministros</h2>
         {contracts.length > 0 ? (
           <ul className="customer-print-supplies">
             {contracts.map((contract) => <Supply key={contract.id} contract={contract} />)}
