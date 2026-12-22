@@ -1,5 +1,5 @@
 import { AlertTriangle, Download, ExternalLink, Eye, FileText, ImageIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import {
   getStorageSignedDownloadUrl,
@@ -28,6 +28,7 @@ export function FileViewerDialog({
   canDownload = true,
   showPath = true,
   signedUrlExpiresIn,
+  trigger,
 }: {
   source: FileSource
   title?: string
@@ -37,6 +38,7 @@ export function FileViewerDialog({
   canDownload?: boolean
   showPath?: boolean
   signedUrlExpiresIn?: number
+  trigger?: ReactElement
 }) {
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
@@ -87,12 +89,12 @@ export function FileViewerDialog({
       title={title ?? source.file_name}
       description={description ?? source.file_path}
       size="xl"
-      trigger={
+      trigger={trigger ?? (
         <Button variant="secondary" size="sm" className={cn('h-8 gap-1.5', buttonClassName)}>
           <Eye className="h-4 w-4" />
           {buttonLabel}
         </Button>
-      }
+      )}
     >
       <div className="grid gap-4">
         <div className="border-border bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">

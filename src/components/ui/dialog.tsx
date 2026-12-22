@@ -10,6 +10,7 @@ export const DialogPortal = DialogPrimitive.Portal
 export const DialogOverlay = DialogPrimitive.Overlay
 export const DialogContent = DialogPrimitive.Content
 export const DialogClose = DialogPrimitive.Close
+export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogTitle = DialogPrimitive.Title
 export const DialogDescription = DialogPrimitive.Description
 

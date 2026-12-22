@@ -1,15 +1,14 @@
 import { Megaphone } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import { PageHeader } from '../components/data-table/Toolbar'
-import { FileViewerDialog } from '../components/documents/FileViewerDialog'
 import { SkeletonText } from '../components/feedback/Skeleton'
 import { Button } from '../components/ui/button'
+import { AnnouncementAttachment } from '../features/announcements/AnnouncementAttachment'
 import { PublishAnnouncementDialog } from '../features/announcements/PublishAnnouncementDialog'
 import { useAuth } from '../features/auth/AuthContext'
-import { formatDocumentSize } from '../lib/document-upload-limits'
 import { formatDateTime } from '../lib/formatters'
 import { canPublishAnnouncements, canViewAnnouncements } from '../lib/permissions'
-import { announcementsBucket, readAnnouncementAttachments, useAnnouncements } from '../services/announcements.service'
+import { readAnnouncementAttachments, useAnnouncements } from '../services/announcements.service'
 import type { AppRole } from '../types/database.types'
 
 export function AnnouncementsRoute() {
@@ -56,17 +55,14 @@ function AnnouncementFeed({ userId, role }: { userId: string; role: AppRole }) {
                   </time>
                   <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{post.body}</p>
                   {attachments.length > 0 && (
-                    <ul aria-label="Adjuntos" className="mt-4 grid gap-2">
+                    <ul aria-label="Adjuntos" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
                       {attachments.map((file) => (
-                        <li key={file.key} className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-1.5">
-                          <span className="min-w-0 break-all text-sm">{file.name} <span className="text-xs text-muted-foreground">{formatDocumentSize(file.bytes)}</span></span>
-                          <FileViewerDialog
-                            source={{ bucket: announcementsBucket, file_path: `${post.author_id}/${post.id}/${file.key}`, file_name: file.name, mime_type: file.mimeType }}
-                            description={post.title}
-                            buttonLabel="Ver archivo"
-                            buttonClassName="shrink-0"
-                            showPath={false}
-                            signedUrlExpiresIn={300}
+                        <li key={file.key} className="min-w-0">
+                          <AnnouncementAttachment
+                            file={file}
+                            filePath={`${post.author_id}/${post.id}/${file.key}`}
+                            postTitle={post.title}
+                            userId={userId}
                           />
                         </li>
                       ))}

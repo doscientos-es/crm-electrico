@@ -20,11 +20,27 @@ interface NavItem {
 	label: string;
 	icon: LucideIcon;
 	description: string;
+	section?: "daily" | "settings";
 	enabled?: boolean;
 	canAccess?: (role: AppRole | null | undefined) => boolean;
 }
 
 export const navItems: NavItem[] = [
+	{
+		href: "/agenda",
+		label: "Agenda",
+		icon: CalendarDays,
+		section: "daily",
+		description: "Calendario de reuniones, renovaciones y contactos programados.",
+	},
+	{
+		href: "/announcements",
+		label: "Anuncios",
+		icon: Megaphone,
+		section: "daily",
+		description: "Noticias y comunicados de la empresa.",
+		canAccess: canViewAnnouncements,
+	},
 	{
 		href: "/dashboard",
 		label: "Dashboard",
@@ -47,13 +63,6 @@ export const navItems: NavItem[] = [
 			"Listado global de todos los contratos. Busca por número, CUPS, comercializadora o producto.",
 	},
 	{
-		href: "/settlements",
-		label: "Mis liquidaciones",
-		icon: Wallet,
-		description: "Contratos pendientes de liquidar y liquidados.",
-		canAccess: canViewSettlements,
-	},
-	{
 		href: "/renewals",
 		label: "Renovaciones",
 		icon: ShieldCheck,
@@ -74,23 +83,17 @@ export const navItems: NavItem[] = [
 		description: "Contratos con incidencias y su motivo.",
 	},
 	{
-		href: "/agenda",
-		label: "Agenda",
-		icon: CalendarDays,
-		description:
-			"Calendario de reuniones, renovaciones y contactos programados.",
-	},
-	{
-		href: "/announcements",
-		label: "Anuncios",
-		icon: Megaphone,
-		description: "Noticias y comunicados de la empresa.",
-		canAccess: canViewAnnouncements,
+		href: "/settlements",
+		label: "Mis liquidaciones",
+		icon: Wallet,
+		description: "Contratos pendientes de liquidar y liquidados.",
+		canAccess: canViewSettlements,
 	},
 	{
 		href: "/settings",
 		label: "Ajustes",
 		icon: Settings,
+		section: "settings",
 		description:
 			"Configuración de la organización, usuarios, roles y preferencias de la aplicación.",
 	},
