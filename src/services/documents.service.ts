@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { documentUploadBucket } from "../lib/document-upload-limits";
 import { safeStorageFileName } from "../lib/storage";
 import { supabase } from "../lib/supabase";
 import type { Tables } from "../types/database.types";
@@ -96,15 +97,17 @@ export function useUploadDocument() {
 			customerId,
 			type,
 			uploadedBy,
+			allowLargeFile,
 			onProgress,
 		}: {
 			file: File;
 			customerId: string;
 			type: DocumentRow["type"];
 			uploadedBy?: string;
+			allowLargeFile?: boolean;
 			onProgress?: (step: UploadStep) => void;
 		}) => {
-			const bucket = "documents";
+			const bucket = documentUploadBucket(file.size, allowLargeFile);
 			const filePath = `${customerId}/${Date.now()}-${safeStorageFileName(file.name)}`;
 
 			onProgress?.("uploading");
@@ -128,10 +131,14 @@ export function useUploadDocument() {
 				} as never)
 				.select()
 				.single();
-			if (error)
+			if (error) {
+				if (["23502", "23503", "23505", "23514", "42501"].includes(error.code)) {
+					await supabase.storage.from(bucket).remove([filePath]);
+				}
 				throw new Error(
-					"El archivo se subió pero no se pudo guardar el registro. Inténtalo de nuevo.",
+					"No se pudo guardar el registro del documento. Inténtalo de nuevo.",
 				);
+			}
 			return data as DocumentRow;
 		},
 		onSuccess: () => {
