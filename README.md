@@ -231,3 +231,7 @@ Buckets privados previstos:
 ## Estado actual
 
 La app compila y la demo ya refleja el flujo real de negocio: cartera cerrada, seguimiento de renovaciones y control por comercial. El siguiente paso natural, si se quiere salir de demo, es conectar estas mismas vistas a Supabase Auth + tablas reales + notificaciones backend.
+
+## Límites de subida de documentos
+
+Antes de publicar una versión con la excepción para archivos de más de 10 MB, aplica la migración `20261221215300_document_upload_limits.sql` al Supabase del CRM. La migración configura el límite del bucket habitual y crea un bucket privado para las excepciones de propietarios y administradores.
