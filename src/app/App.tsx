@@ -20,6 +20,7 @@ const IncidentsRoute = lazyWithRetry(() => import('../routes/contracts').then((m
 const SettlementsRoute = lazyWithRetry(() => import('../routes/settlements').then((m) => ({ default: m.SettlementsRoute })))
 const SettingsRoute = lazyWithRetry(() => import('../routes/settings').then((m) => ({ default: m.SettingsRoute })))
 const AgendaRoute = lazyWithRetry(() => import('../routes/agenda').then((m) => ({ default: m.AgendaRoute })))
+const AnnouncementsRoute = lazyWithRetry(() => import('../routes/announcements').then((m) => ({ default: m.AnnouncementsRoute })))
 
 
 const routeFallback = <PageSkeleton kpis={0} tableRows={8} />
@@ -68,6 +69,7 @@ export function App() {
         <Route path="/documents" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><DocumentsRoute /></ErrorBoundary></Suspense>} />
         <Route path="/incidents" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><IncidentsRoute /></ErrorBoundary></Suspense>} />
         <Route path="/agenda" element={<Suspense fallback={<PageSkeleton kpis={0} tableRows={0} />}><ErrorBoundary level="page"><AgendaRoute /></ErrorBoundary></Suspense>} />
+        <Route path="/announcements" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><AnnouncementsRoute /></ErrorBoundary></Suspense>} />
 
         <Route path="/settings" element={<Navigate to="/settings/appearance" replace />} />
         <Route path="/settings/:tab" element={<Suspense fallback={<PageSkeleton kpis={0} tableRows={4} />}><ErrorBoundary level="page"><SettingsRoute /></ErrorBoundary></Suspense>} />

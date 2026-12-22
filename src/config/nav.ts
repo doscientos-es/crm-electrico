@@ -6,12 +6,13 @@ import {
 	FileText,
 	Home,
 	type LucideIcon,
+	Megaphone,
 	Settings,
 	ShieldCheck,
 	Wallet,
 	Zap,
 } from "lucide-react";
-import { canViewSettlements } from "../lib/permissions";
+import { canViewAnnouncements, canViewSettlements } from "../lib/permissions";
 import type { AppRole } from "../types/database.types";
 
 interface NavItem {
@@ -78,6 +79,13 @@ export const navItems: NavItem[] = [
 		icon: CalendarDays,
 		description:
 			"Calendario de reuniones, renovaciones y contactos programados.",
+	},
+	{
+		href: "/announcements",
+		label: "Anuncios",
+		icon: Megaphone,
+		description: "Noticias y comunicados de la empresa.",
+		canAccess: canViewAnnouncements,
 	},
 	{
 		href: "/settings",
