@@ -26,6 +26,8 @@ export function FileViewerDialog({
   buttonLabel = 'Ver',
   buttonClassName,
   canDownload = true,
+  showPath = true,
+  signedUrlExpiresIn,
 }: {
   source: FileSource
   title?: string
@@ -33,6 +35,8 @@ export function FileViewerDialog({
   buttonLabel?: string
   buttonClassName?: string
   canDownload?: boolean
+  showPath?: boolean
+  signedUrlExpiresIn?: number
 }) {
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
@@ -46,7 +50,7 @@ export function FileViewerDialog({
   useEffect(() => {
     if (!open || !canPreview) return
     let active = true
-    getStorageSignedUrl(source.bucket, source.file_path)
+    getStorageSignedUrl(source.bucket, source.file_path, signedUrlExpiresIn)
       .then((signed) => {
         if (active) setUrl(signed)
       })
@@ -54,7 +58,7 @@ export function FileViewerDialog({
         if (active) setUrlError(true)
       })
     if (isImage) {
-      getStorageSignedDownloadUrl(source.bucket, source.file_path, source.file_name)
+      getStorageSignedDownloadUrl(source.bucket, source.file_path, source.file_name, signedUrlExpiresIn)
         .then((signed) => {
           if (active) setDownloadUrl(signed)
         })
@@ -68,7 +72,7 @@ export function FileViewerDialog({
       setDownloadUrl(null)
       setUrlError(false)
     }
-  }, [open, source.bucket, source.file_name, source.file_path, canPreview, isImage])
+  }, [open, source.bucket, source.file_name, source.file_path, canPreview, isImage, signedUrlExpiresIn])
 
   const previewBadge = isPdf
     ? 'Vista PDF lista'
@@ -98,7 +102,7 @@ export function FileViewerDialog({
             </div>
             <div className="min-w-0">
               <p className="text-foreground truncate text-sm font-semibold">{source.file_name}</p>
-              <p className="text-muted-foreground truncate text-xs">{source.file_path}</p>
+              {showPath && <p className="text-muted-foreground truncate text-xs">{source.file_path}</p>}
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
