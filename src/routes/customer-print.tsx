@@ -19,7 +19,8 @@ function measurement(value: number | null, unit: string) {
 }
 
 function address(street: string | null, zip: string | null, city: string | null, province: string | null) {
-  return [street, [zip, city].filter(Boolean).join(' '), province].filter(Boolean).join(', ')
+  const locality = [zip?.trim(), city?.trim()].filter(Boolean).join(' ')
+  return [street?.trim(), locality, province?.trim()].filter(Boolean).join(', ')
 }
 
 function Fields({ entries }: { entries: Field[] }) {
@@ -34,6 +35,40 @@ function Fields({ entries }: { entries: Field[] }) {
         </div>
       ))}
     </dl>
+  )
+}
+
+function CustomerDetails({ customer }: { customer: Summary['customer'] }) {
+  const company = customer.company?.trim()
+  const legalName = customer.legal_name?.trim()
+  const customerName = customer.name.trim()
+  const contactName = customer.contact_name?.trim()
+  const dni = customer.dni?.trim()
+  const taxId = customer.tax_id?.trim()
+  const identifiers: Field[] = dni && taxId && dni.toUpperCase() !== taxId.toUpperCase()
+    ? [['NIF', taxId], ['Documento de identidad', dni]]
+    : [['DNI / NIF', dni || taxId]]
+  const postalAddress = address(customer.address, customer.postal_code, customer.city, customer.province)
+  const mailingAddress = address(customer.mailing_address, customer.mailing_postal_code, customer.mailing_city, customer.mailing_province)
+  const entries: Field[] = [
+    ['Razón social', legalName !== customerName ? legalName : null],
+    ['Empresa', company !== customerName && company !== legalName ? company : null],
+    ...identifiers,
+    ['Persona de contacto', contactName !== customerName ? contactName : null],
+    ['Teléfono', customer.phone],
+    ['Correo electrónico', customer.email],
+    ['Dirección', postalAddress],
+    ['Dirección de correspondencia', mailingAddress !== postalAddress ? mailingAddress : null],
+    ['IBAN', customer.iban],
+    ['Productos y servicios', customer.products_services?.filter((item) => item.trim()).join(', ')],
+  ]
+  if (!entries.some(([, value]) => value?.trim())) return null
+
+  return (
+    <section className="customer-print-section">
+      <h2>Datos del titular</h2>
+      <Fields entries={entries} />
+    </section>
   )
 }
 
@@ -85,6 +120,8 @@ function SummaryDocument({ data, logoRef }: { data: Summary; logoRef: Ref<HTMLIm
         <h1>Resumen energético</h1>
         <p className="customer-print-recipient">{customer.name}</p>
       </header>
+
+      <CustomerDetails customer={customer} />
 
       <section className="customer-print-section">
         <h2>Suministros</h2>

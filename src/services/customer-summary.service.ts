@@ -18,7 +18,7 @@ const summaryContractColumns = 'id, provider, product, tariff_type, supply_addre
 
 export async function fetchCustomerSummary(customerId: string, signal: AbortSignal) {
   const { data: customer, error } = await supabase.from('customers')
-    .select('name')
+    .select('name, company, legal_name, dni, tax_id, contact_name, email, phone, iban, address, postal_code, city, province, mailing_address, mailing_postal_code, mailing_city, mailing_province, products_services')
     .eq('id', customerId).is('deleted_at', null).abortSignal(signal).maybeSingle()
   if (error) throw error
   if (!customer) return null
