@@ -1,0 +1,116 @@
+.customer-print {
+  margin: 0 auto;
+  max-width: 860px;
+  padding: 16px;
+}
+
+.customer-print-toolbar {
+  margin-bottom: 16px;
+}
+
+.customer-print-document {
+  background: #fff;
+  border: 1px solid #d5d9de;
+  color: #17212b;
+  font: 10.5pt/1.45 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  padding: clamp(16px, 5vw, 36px);
+}
+
+.customer-print-heading {
+  border-bottom: 2px solid #17212b;
+  padding-bottom: 12px;
+}
+
+.customer-print h1 {
+  font-size: 22pt;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 5px;
+}
+
+.customer-print-section {
+  margin-top: 20px;
+}
+
+.customer-print h2 {
+  border-bottom: 1px solid #adb5bf;
+  font-size: 12pt;
+  font-weight: 700;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+}
+
+.customer-print h3 {
+  font-weight: 650;
+  margin-bottom: 3px;
+}
+
+.customer-print-fields {
+  display: grid;
+  gap: 5px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.customer-print-fields > div {
+  border-bottom: 1px solid #e1e4e9;
+  padding-bottom: 3px;
+}
+
+.customer-print dt,
+.customer-print-muted,
+.customer-print-files span {
+  color: #45515d;
+  font-size: 9pt;
+}
+
+.customer-print-note {
+  margin-top: 7px;
+  white-space: pre-wrap;
+}
+
+.customer-print-record + .customer-print-record,
+.customer-print-files li + li {
+  border-top: 1px solid #d5d9de;
+  margin-top: 9px;
+  padding-top: 7px;
+}
+
+.customer-print-files span {
+  display: block;
+}
+
+@media screen and (max-width: 540px) {
+  .customer-print-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@page customer-summary {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  .customer-print {
+    max-width: none;
+    padding: 0;
+  }
+
+  .customer-print-document {
+    border: 0;
+    padding: 0;
+    page: customer-summary;
+  }
+
+  .customer-print-heading,
+  .customer-print-fields > div,
+  .customer-print-files li {
+    break-inside: avoid;
+  }
+
+  .customer-print h2,
+  .customer-print h3 {
+    break-after: avoid;
+  }
+}

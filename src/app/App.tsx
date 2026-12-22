@@ -13,6 +13,7 @@ const SetPasswordRoute = lazyWithRetry(() => import('../routes/set-password').th
 const DashboardRoute = lazyWithRetry(() => import('../routes/dashboard').then((m) => ({ default: m.DashboardRoute })))
 const CustomersRoute = lazyWithRetry(() => import('../routes/customers').then((m) => ({ default: m.CustomersRoute })))
 const CustomerDetailRoute = lazyWithRetry(() => import('../routes/customer-detail').then((m) => ({ default: m.CustomerDetailRoute })))
+const CustomerPrintRoute = lazyWithRetry(() => import('../routes/customer-print').then((m) => ({ default: m.CustomerPrintRoute })))
 const RenewalsRoute = lazyWithRetry(() => import('../routes/renewals').then((m) => ({ default: m.RenewalsRoute })))
 const DocumentsRoute = lazyWithRetry(() => import('../routes/documents').then((m) => ({ default: m.DocumentsRoute })))
 const ContractsRoute = lazyWithRetry(() => import('../routes/contracts').then((m) => ({ default: m.ContractsRoute })))
@@ -51,6 +52,10 @@ export function App() {
             <SetPasswordRoute />
           </Suspense>
         }
+      />
+      <Route
+        path="/customers/:id/print"
+        element={<ProtectedRoute><Suspense fallback={<PageSkeleton kpis={0} tableRows={0} />}><ErrorBoundary level="page"><CustomerPrintRoute /></ErrorBoundary></Suspense></ProtectedRoute>}
       />
       <Route
         element={
