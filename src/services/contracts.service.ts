@@ -74,7 +74,7 @@ const contractColumnsWithoutCompanyCommission = [
   'created_by',
 ].join(',')
 
-function contractColumns(includeCompanyCommission = true) {
+export function contractColumns(includeCompanyCommission = true) {
   return includeCompanyCommission
     ? contractColumnsWithoutCompanyCommission.replace(
         'commission_commercial_eur',

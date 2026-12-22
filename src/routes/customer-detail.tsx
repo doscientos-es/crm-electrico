@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, Clock, FileText, Loader2, Mail, MessageSquare, Pencil, Phone, RefreshCw, Trash2, Upload, UserPlus } from 'lucide-react'
+import { AlertTriangle, Bell, Clock, FileText, Loader2, Mail, MessageSquare, Pencil, Phone, Printer, RefreshCw, Trash2, Upload, UserPlus } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -154,6 +154,9 @@ export function CustomerDetailRoute() {
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/customers/${customer.id}/print`}><Printer /> Imprimir resumen</Link>
+            </Button>
             <DocumentUploadDialog
               customerId={customer.id}
               customerName={customer.name}
