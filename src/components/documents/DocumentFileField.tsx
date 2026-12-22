@@ -11,7 +11,7 @@ export function DocumentFileField({ selection, disabled }: {
   return (
     <div className="grid gap-2">
       <Field label="Archivo" error={error} hint={original ? undefined : 'Tamaño máximo: 10 MB.'}>
-        <Input ref={selection.inputRef} type="file" disabled={disabled}
+        <Input key={selection.inputVersion} type="file" disabled={disabled}
           aria-invalid={Boolean(error)}
           onChange={(event) => selection.select(event.target.files?.[0] ?? null)} />
       </Field>

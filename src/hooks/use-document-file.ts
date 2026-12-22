@@ -9,7 +9,7 @@ import type { AppRole } from '../types/database.types'
 
 export function useDocumentFile(role?: AppRole) {
   const request = useRef<AbortController | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const [inputVersion, setInputVersion] = useState(0)
   const [original, setOriginal] = useState<File | null>(null)
   const [optimized, setOptimized] = useState<File | null>(null)
   const [isPreparing, setIsPreparing] = useState(false)
@@ -38,7 +38,7 @@ export function useDocumentFile(role?: AppRole) {
 
   function reset() {
     select(null)
-    if (inputRef.current) inputRef.current.value = ''
+    setInputVersion((version) => version + 1)
   }
 
   const file = (useOriginal ? original : optimized ?? original)
@@ -54,7 +54,7 @@ export function useDocumentFile(role?: AppRole) {
 
   return {
     file, original, optimized, useOriginal, isPreparing, showException,
-    allowLargeFile, error, inputRef, select, reset,
+    allowLargeFile, error, inputVersion, select, reset,
     canSubmit: Boolean(file && !isPreparing && !error),
     setUseOriginal(useOriginal: boolean) {
       setUseOriginal(useOriginal)
