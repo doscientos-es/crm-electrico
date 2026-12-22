@@ -162,6 +162,14 @@
 }
 
 @media print {
+  html:has(.customer-print-document) {
+    page: customer-summary;
+  }
+
+  html:has(.customer-print-document) [data-sonner-toaster] {
+    display: none;
+  }
+
   .customer-print {
     max-width: none;
     padding: 0;
@@ -170,7 +178,6 @@
   .customer-print-document {
     border: 0;
     padding: 0;
-    page: customer-summary;
     print-color-adjust: exact;
   }
 
