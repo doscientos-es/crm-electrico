@@ -1,7 +1,7 @@
 .customer-print {
   margin: 0 auto;
   max-width: 860px;
-  padding: 16px;
+  padding: 18px;
 }
 
 .customer-print-toolbar {
@@ -9,75 +9,130 @@
 }
 
 .customer-print-document {
-  background: #fff;
-  border: 1px solid #d5d9de;
-  color: #17212b;
+  --paper-ink: #193753;
+  --paper-muted: #526579;
+  --paper-rule: #cddbe5;
+  --paper-accent: #356792;
+  --paper-tint: #f0f6fa;
+  background: white;
+  border: 1px solid var(--paper-rule);
+  color: var(--paper-ink);
   font: 10.5pt/1.45 system-ui, sans-serif;
   overflow-wrap: anywhere;
-  padding: clamp(16px, 5vw, 36px);
+  padding: clamp(18px, 5vw, 40px);
 }
 
-.customer-print-heading {
-  border-bottom: 2px solid #17212b;
-  padding-bottom: 12px;
+.customer-print-brand {
+  align-items: center;
+  border-bottom: 1px solid var(--paper-rule);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 22px;
+  padding-bottom: 11px;
+}
+
+.customer-print-logo {
+  height: 40px;
+  max-width: 50%;
+  object-fit: contain;
+  width: auto;
+}
+
+.customer-print-brand time {
+  color: var(--paper-muted);
+  font-size: 9pt;
 }
 
 .customer-print h1 {
-  font-size: 22pt;
-  font-weight: 700;
-  line-height: 1.15;
-  margin-bottom: 5px;
+  font-size: clamp(23pt, 5vw, 32pt);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.customer-print-recipient {
+  color: var(--paper-muted);
+  font-size: 14pt;
+  margin-top: 5px;
 }
 
 .customer-print-section {
-  margin-top: 20px;
+  margin-top: 23px;
 }
 
 .customer-print h2 {
-  border-bottom: 1px solid #adb5bf;
+  border-bottom: 1px solid var(--paper-rule);
   font-size: 12pt;
   font-weight: 700;
-  margin-bottom: 8px;
-  padding-bottom: 4px;
-}
-
-.customer-print h3 {
-  font-weight: 650;
-  margin-bottom: 3px;
+  margin-bottom: 10px;
+  padding-bottom: 5px;
 }
 
 .customer-print-fields {
   display: grid;
-  gap: 5px 16px;
+  gap: 8px 18px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.customer-print-fields > div {
-  border-bottom: 1px solid #e1e4e9;
-  padding-bottom: 3px;
+.customer-print dt {
+  color: var(--paper-muted);
+  font-size: 8.5pt;
 }
 
-.customer-print dt,
-.customer-print-muted,
-.customer-print-files span {
-  color: #45515d;
+.customer-print dd {
+  font-weight: 520;
+  margin-top: 1px;
+}
+
+.customer-print-supplies {
+  display: grid;
+  gap: 12px;
+}
+
+.customer-print-supply {
+  border: 1px solid var(--paper-rule);
+  border-left: 3px solid var(--paper-accent);
+  padding: 11px 14px;
+}
+
+.customer-print-supply-header {
+  background: var(--paper-tint);
+  margin: -11px -14px 9px;
+  padding: 9px 14px;
+}
+
+.customer-print h3 {
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+.customer-print-supply-header p {
+  color: var(--paper-muted);
   font-size: 9pt;
+  margin-top: 2px;
 }
 
-.customer-print-note {
-  margin-top: 7px;
-  white-space: pre-wrap;
-}
-
-.customer-print-record + .customer-print-record,
-.customer-print-files li + li {
-  border-top: 1px solid #d5d9de;
-  margin-top: 9px;
+.customer-print-rates {
+  border-top: 1px solid var(--paper-rule);
+  margin-top: 10px;
   padding-top: 7px;
 }
 
-.customer-print-files span {
-  display: block;
+.customer-print-rates h4 {
+  font-size: 9pt;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+
+.customer-print-rates h4 span {
+  color: var(--paper-muted);
+  font-weight: 400;
+}
+
+.customer-print-rates .customer-print-fields,
+.customer-print-documents .customer-print-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 @media screen and (max-width: 540px) {
@@ -88,7 +143,22 @@
 
 @page customer-summary {
   size: A4;
-  margin: 15mm;
+  margin: 14mm 16mm;
+
+  @top-left { content: ""; }
+  @top-center { content: ""; }
+  @top-right { content: ""; }
+  @bottom-left {
+    content: "Ahorra Fácil Luz";
+    color: #526579;
+    font: 8pt system-ui, sans-serif;
+  }
+  @bottom-center { content: ""; }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    color: #526579;
+    font: 8pt system-ui, sans-serif;
+  }
 }
 
 @media print {
@@ -101,16 +171,26 @@
     border: 0;
     padding: 0;
     page: customer-summary;
+    print-color-adjust: exact;
+  }
+
+  .customer-print-supplies {
+    display: block;
+  }
+
+  .customer-print-supply + .customer-print-supply {
+    margin-top: 12px;
   }
 
   .customer-print-heading,
   .customer-print-fields > div,
-  .customer-print-files li {
+  .customer-print-supply,
+  .customer-print-documents {
     break-inside: avoid;
   }
 
   .customer-print h2,
-  .customer-print h3 {
+  .customer-print-supply-header {
     break-after: avoid;
   }
 }
