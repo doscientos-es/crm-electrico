@@ -1,15 +1,17 @@
 import { Search, Trash2, Upload } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { PageHeader } from '../components/data-table/Toolbar'
 import { FileViewerDialog } from '../components/documents/FileViewerDialog'
+import { DocumentFileField } from '../components/documents/DocumentFileField'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Field, Input, Select } from '../components/ui/input'
 import { DataTable, EmptyState, Td, Tr } from '../components/ui/table'
 import { useAuth } from '../features/auth/AuthContext'
 import { useDebounce } from '../hooks/use-debounce'
+import { useDocumentFile } from '../hooks/use-document-file'
 import { useToastError } from '../hooks/use-toast-error'
 import { formatDate } from '../lib/formatters'
 import { canDownloadPdf } from '../lib/permissions'
@@ -34,9 +36,8 @@ export function DocumentsRoute() {
   // Upload form state (local — not URL-synced)
   const [customerId, setCustomerId] = useState('')
   const [type, setType] = useState<DocumentType>('other')
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const selection = useDocumentFile(currentUser?.role)
   const [uploadStep, setUploadStep] = useState<UploadStep | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Filter + pagination state in URL
   const [params, setParams] = useSearchParams()
@@ -66,26 +67,22 @@ export function DocumentsRoute() {
     [customersResult?.data],
   )
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setSelectedFile(e.target.files?.[0] ?? null)
-  }
-
   function handleUpload() {
-    if (!selectedFile || !customerId || !currentUser) return
+    if (!selection.file || !selection.canSubmit || !customerId || !currentUser) return
     uploadDocument.mutate(
       {
-        file: selectedFile,
+        file: selection.file,
         customerId,
         type,
         uploadedBy: currentUser.id,
+        allowLargeFile: selection.allowLargeFile,
         onProgress: setUploadStep,
       },
       {
         onSuccess: () => {
           toast.success('Documento subido correctamente')
-          setSelectedFile(null)
+          selection.reset()
           setUploadStep(null)
-          if (fileInputRef.current) fileInputRef.current.value = ''
         },
         onError,
       },
@@ -115,10 +112,8 @@ export function DocumentsRoute() {
                 <option value="other">Otro</option>
               </Select>
             </Field>
-            <Field label="Archivo">
-              <Input ref={fileInputRef} type="file" onChange={handleFileChange} />
-            </Field>
-            <Button onClick={handleUpload} disabled={!selectedFile || !customerId || uploadDocument.isPending}>
+            <DocumentFileField selection={selection} disabled={uploadDocument.isPending} />
+            <Button onClick={handleUpload} disabled={!selection.canSubmit || !customerId || !currentUser || uploadDocument.isPending}>
               <Upload className="h-4 w-4" />
               {uploadDocument.isPending
                 ? uploadStep === 'uploading'
