@@ -20,7 +20,11 @@ export function canViewSettlements(role: AppRole | null | undefined) {
 }
 
 export function canViewAnnouncements(role: AppRole | null | undefined) {
-	return role === "owner" || role === "admin" || role === "sales";
+	return role != null;
+}
+
+export function canPublishAnnouncements(role: AppRole | null | undefined) {
+	return role === "owner" || role === "admin";
 }
 
 export function can(role: AppRole, action: string) {
