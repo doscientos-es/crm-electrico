@@ -102,6 +102,24 @@
   padding: 9px 14px;
 }
 
+.customer-print-supply-title {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+}
+
+.customer-print-contract-status {
+  background: white;
+  border: 1px solid var(--paper-rule);
+  border-radius: 4px;
+  color: var(--paper-ink);
+  font-size: 8.5pt;
+  font-weight: 650;
+  padding: 1px 6px;
+}
+
 .customer-print h3 {
   font-size: 11pt;
   font-weight: 700;
