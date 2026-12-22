@@ -12,9 +12,7 @@ import './customer-print.css'
 type Summary = NonNullable<Awaited<ReturnType<typeof fetchCustomerSummary>>>
 type Field = [label: string, value: string | null | undefined]
 
-const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 const rate = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 8 })
-const documentLabels = { contract: 'Contratos', invoice: 'Facturas', proposal: 'Propuestas' }
 
 function measurement(value: number | null, unit: string) {
   return value == null ? undefined : `${rate.format(value)} ${unit}`
@@ -57,13 +55,12 @@ function Supply({ contract }: { contract: Summary['contracts'][number] }) {
         {location && <p>{location}</p>}
       </header>
       <Fields entries={[
-        ['Producto', contract.provider ? contract.product : null],
+        ['Producto', contract.provider && contract.provider !== contract.product ? contract.product : null],
         ['Tarifa', contract.tariff_type],
         ['Vigencia', term],
+        ['Precio de la energía', measurement(contract.energy_price_eur, '€/kWh')],
         ['Potencia', measurement(contract.power_kw, 'kW')],
         ['Consumo anual', measurement(contract.annual_consumption_kwh, 'kWh')],
-        ['Precio de la energía', measurement(contract.energy_price_eur, '€/kWh')],
-        ['Importe del contrato', contract.amount_eur > 0 ? euros.format(contract.amount_eur) : undefined],
       ]} />
       {powerRates.length > 0 && (
         <div className="customer-print-rates">
@@ -76,20 +73,7 @@ function Supply({ contract }: { contract: Summary['contracts'][number] }) {
 }
 
 function SummaryDocument({ data, logoRef }: { data: Summary; logoRef: Ref<HTMLImageElement> }) {
-  const { customer, contracts, documentCounts } = data
-  const postalAddress = address(customer.address, customer.postal_code, customer.city, customer.province)
-  const mailingAddress = address(customer.mailing_address, customer.mailing_postal_code, customer.mailing_city, customer.mailing_province)
-  const documents = documentCounts.filter(({ count }) => count > 0)
-  const contactDetails: Field[] = [
-    ['Empresa', customer.company !== customer.name ? customer.company : null],
-    ['Razón social', customer.legal_name !== customer.company && customer.legal_name !== customer.name ? customer.legal_name : null],
-    ['Persona de contacto', customer.contact_name !== customer.name ? customer.contact_name : null],
-    ['Teléfono', customer.phone],
-    ['Correo electrónico', customer.email],
-    ['Dirección', postalAddress],
-    ['Dirección de correspondencia', mailingAddress !== postalAddress ? mailingAddress : null],
-    ['Productos y servicios', customer.products_services?.join(', ')],
-  ]
+  const { customer, contracts } = data
 
   return (
     <article className="customer-print-document">
@@ -102,28 +86,14 @@ function SummaryDocument({ data, logoRef }: { data: Summary; logoRef: Ref<HTMLIm
         <p className="customer-print-recipient">{customer.name}</p>
       </header>
 
-      {contactDetails.some(([, value]) => value?.trim()) && (
-        <section className="customer-print-section">
-          <h2>Datos de contacto</h2>
-          <Fields entries={contactDetails} />
-        </section>
-      )}
-
       <section className="customer-print-section">
-        <h2>Contratos y suministros</h2>
+        <h2>Suministros</h2>
         {contracts.length > 0 ? (
           <ul className="customer-print-supplies">
             {contracts.map((contract) => <Supply key={contract.id} contract={contract} />)}
           </ul>
         ) : <p>Aún no hay contratos registrados.</p>}
       </section>
-
-      {documents.length > 0 && (
-        <section className="customer-print-section customer-print-documents">
-          <h2>Documentación</h2>
-          <Fields entries={documents.map(({ type, count }) => [documentLabels[type], String(count)])} />
-        </section>
-      )}
     </article>
   )
 }

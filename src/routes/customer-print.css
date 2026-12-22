@@ -130,8 +130,7 @@
   font-weight: 400;
 }
 
-.customer-print-rates .customer-print-fields,
-.customer-print-documents .customer-print-fields {
+.customer-print-rates .customer-print-fields {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -191,8 +190,7 @@
 
   .customer-print-heading,
   .customer-print-fields > div,
-  .customer-print-supply,
-  .customer-print-documents {
+  .customer-print-supply {
     break-inside: avoid;
   }
 
