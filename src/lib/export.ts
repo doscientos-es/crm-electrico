@@ -49,5 +49,5 @@ export async function exportToXlsx(
       return typeof value === 'number' ? { type: Number, value } : { type: String, value }
     })),
   ]
-  await writeXlsxFile(data, { sheet: sheetName, fileName: filename })
+  await writeXlsxFile(data, { sheet: sheetName }).toFile(filename)
 }
