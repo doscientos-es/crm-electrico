@@ -5,7 +5,12 @@ import readXlsxFile from 'read-excel-file/node'
 import { exportToXlsx } from './export'
 
 describe('XLSX exports', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(async () => {
+    // The browser writer delays URL cleanup for Firefox download compatibility.
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
 
   it('writes a real workbook preserving text, numbers and formula-like input as text', async () => {
     let download: Blob | undefined
@@ -14,9 +19,10 @@ describe('XLSX exports', () => {
       createElement: () => anchor,
       body: { appendChild: vi.fn(), removeChild: vi.fn() },
     })
-    vi.stubGlobal('URL', {
-      createObjectURL: (blob: Blob) => { download = blob; return 'blob:test' },
-      revokeObjectURL: vi.fn(),
+    const createObjectURL = URL.createObjectURL
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      download = blob as Blob
+      return createObjectURL(blob)
     })
     await exportToXlsx([
       { Cliente: 'Muñoz & Cía', 'Comisión (€)': 30.25, CUPS: '001234', Fecha: '26/12/2026' },
