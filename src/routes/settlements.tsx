@@ -10,6 +10,7 @@ import { DataTable, EmptyState, Td, Tr } from '../components/ui/table'
 import { useAuth } from '../features/auth/AuthContext'
 import { settlementLabel, type SettlementStatus } from '../features/settlements/settlement'
 import { formatDate, money } from '../lib/formatters'
+import { exportToXlsx } from '../lib/export'
 import {
   fetchAllSettlementsForExport,
   useAllContracts,
@@ -58,8 +59,7 @@ export function SettlementsRoute() {
         toast.info('No hay liquidaciones que exportar con los filtros actuales.')
         return
       }
-      const XLSX = await import('xlsx')
-      const sheet = XLSX.utils.json_to_sheet(
+      await exportToXlsx(
         rows.map((contract) => ({
           Cliente: contract.customer?.name ?? '',
           Comercial:
@@ -73,10 +73,9 @@ export function SettlementsRoute() {
             ? formatDate(contract.settlement_date)
             : '',
         })),
+        `liquidaciones_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        'Liquidaciones',
       )
-      const workbook = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(workbook, sheet, 'Liquidaciones')
-      XLSX.writeFile(workbook, `liquidaciones_${new Date().toISOString().slice(0, 10)}.xlsx`)
       toast.success(`${rows.length} liquidaciones exportadas correctamente.`)
     } catch {
       toast.error('Error al exportar las liquidaciones. Inténtalo de nuevo.')

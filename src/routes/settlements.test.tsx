@@ -43,8 +43,7 @@ const mocks = vi.hoisted(() => {
     auth,
     useAllContracts,
     fetchAllSettlementsForExport: vi.fn(),
-    sheet: vi.fn(),
-    writeFile: vi.fn(),
+    exportToXlsx: vi.fn(),
   }
 })
 
@@ -58,10 +57,7 @@ vi.mock('../services/contracts.service', () => ({
   useContractSalesChannels: () => ({ data: ['Directo'] }),
   fetchAllSettlementsForExport: mocks.fetchAllSettlementsForExport,
 }))
-vi.mock('xlsx', () => ({
-  utils: { json_to_sheet: mocks.sheet, book_new: () => ({}), book_append_sheet: vi.fn() },
-  writeFile: mocks.writeFile,
-}))
+vi.mock('../lib/export', () => ({ exportToXlsx: mocks.exportToXlsx }))
 
 describe('Mis liquidaciones', () => {
   afterEach(() => {
@@ -199,7 +195,7 @@ describe('Mis liquidaciones', () => {
       )!
       await act(async () => button.click())
       expect(mocks.fetchAllSettlementsForExport).toHaveBeenCalledWith(filters)
-      expect(mocks.sheet).toHaveBeenCalledWith([
+      expect(mocks.exportToXlsx).toHaveBeenCalledWith([
         expect.objectContaining({
           Cliente: 'Cliente',
           Comercial: 'Comercial Uno',
@@ -208,11 +204,7 @@ describe('Mis liquidaciones', () => {
           CUPS: 'CUPS',
           'Comisión comercial (€)': 30,
         }),
-      ])
-      expect(mocks.writeFile).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.stringMatching(/\.xlsx$/),
-      )
+      ], expect.stringMatching(/\.xlsx$/), 'Liquidaciones')
       act(() => root.unmount())
       container.remove()
     },

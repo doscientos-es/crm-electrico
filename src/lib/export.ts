@@ -32,3 +32,22 @@ export function exportToCSV(rows: CsvRow[], filename: string): void {
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
 }
+
+/** Export a typed XLSX workbook without loading a spreadsheet parser in the application. */
+export async function exportToXlsx(
+  rows: Record<string, string | number>[],
+  filename: string,
+  sheetName: string,
+): Promise<void> {
+  if (!rows.length) return
+  const { default: writeXlsxFile } = await import('write-excel-file/browser')
+  const headers = Object.keys(rows[0])
+  const data = [
+    headers.map((value) => ({ type: String, value, fontWeight: 'bold' as const })),
+    ...rows.map((row) => headers.map((header) => {
+      const value = row[header] ?? ''
+      return typeof value === 'number' ? { type: Number, value } : { type: String, value }
+    })),
+  ]
+  await writeXlsxFile(data, { sheet: sheetName, fileName: filename })
+}
