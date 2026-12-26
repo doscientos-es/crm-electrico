@@ -1,5 +1,5 @@
 import fs from "fs";
-import XLSX from "xlsx";
+import { readImportRows } from "./lib/read-import-workbook.mjs";
 
 const PROFILE_MAPPING = {
   "ROCIO LIEBANA SEGOVIA": "877d4b6c-3dea-4128-89ee-20113d0ad98f",
@@ -50,10 +50,7 @@ function clean(val) {
 }
 
 async function run() {
-  const wbC = XLSX.readFile("temp/clientes.xlsx");
-  const dataC = XLSX.utils
-    .sheet_to_json(wbC.Sheets[wbC.SheetNames[0]], { header: 1 })
-    .slice(2);
+  const dataC = await readImportRows("temp/clientes.xlsx");
 
   const customers = dataC
     .map((row) => ({
@@ -71,10 +68,7 @@ async function run() {
     }))
     .filter((c) => c.tax_id || c.name);
 
-  const wbK = XLSX.readFile("temp/contratos.xlsx");
-  const dataK = XLSX.utils
-    .sheet_to_json(wbK.Sheets[wbK.SheetNames[0]], { header: 1 })
-    .slice(2);
+  const dataK = await readImportRows("temp/contratos.xlsx");
 
   const contracts = dataK.map((row) => {
     const rawStatus = clean(row[10]);
