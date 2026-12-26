@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Buffer } from 'node:buffer'
 import readXlsxFile from 'read-excel-file/node'
 
 import { exportToXlsx } from './export'
@@ -29,7 +30,7 @@ describe('XLSX exports', () => {
       { Cliente: '=HYPERLINK("https://example.test")', 'Comisión (€)': 0, CUPS: '', Fecha: '' },
     ], 'liquidaciones.xlsx', 'Liquidaciones')
     expect(download).toBeDefined()
-    const result = await readXlsxFile(Buffer.from(await download!.arrayBuffer()), { sheet: 'Liquidaciones' })
+    const result = await readXlsxFile(Buffer.from(await download!.arrayBuffer()))
     expect(result).toHaveLength(1)
     expect(result[0].sheet).toBe('Liquidaciones')
     expect(result[0].data).toEqual([
