@@ -30,7 +30,9 @@ describe('XLSX exports', () => {
     ], 'liquidaciones.xlsx', 'Liquidaciones')
     expect(download).toBeDefined()
     const result = await readXlsxFile(Buffer.from(await download!.arrayBuffer()), { sheet: 'Liquidaciones' })
-    expect(result).toEqual([
+    expect(result).toHaveLength(1)
+    expect(result[0].sheet).toBe('Liquidaciones')
+    expect(result[0].data).toEqual([
       ['Cliente', 'Comisión (€)', 'CUPS', 'Fecha'],
       ['Muñoz & Cía', 30.25, '001234', '26/12/2026'],
       ['=HYPERLINK("https://example.test")', 0, null, null],
