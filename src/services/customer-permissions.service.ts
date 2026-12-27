@@ -8,9 +8,9 @@ export function useCommercialCustomerPermissions(profileId: string, enabled: boo
     enabled,
     queryFn: async (): Promise<CustomerPermissions> => {
       const { data, error } = await supabase.from('commercial_customer_permissions')
-        .select('can_view, can_create, can_edit').eq('profile_id', profileId).maybeSingle()
+        .select('can_view, can_create, can_edit, module_overrides').eq('profile_id', profileId).maybeSingle()
       if (error) throw error
-      return data ?? defaultCustomerPermissions
+      return (data as CustomerPermissions | null) ?? defaultCustomerPermissions
     },
   })
 }
@@ -21,7 +21,7 @@ export function useSaveCommercialCustomerPermissions(profileId: string) {
     mutationFn: async (permissions: CustomerPermissions) => {
       const { data, error } = await supabase.from('commercial_customer_permissions')
         .upsert({ profile_id: profileId, ...permissions }, { onConflict: 'profile_id' })
-        .select('can_view, can_create, can_edit').single()
+        .select('can_view, can_create, can_edit, module_overrides').single()
       if (error) throw error
       return data
     },

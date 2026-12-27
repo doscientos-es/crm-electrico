@@ -20,7 +20,7 @@ import { settlementLabel } from '../features/settlements/settlement'
 import { useDebounce } from '../hooks/use-debounce'
 import { exportToCSV } from '../lib/export'
 import { formatDate, money } from '../lib/formatters'
-import { canViewCompanyCommission } from '../lib/permissions'
+import { canAccessModule, canViewCompanyCommission } from '../lib/permissions'
 import {
   type ContractWithCustomer,
   fetchAllContractsForExport,
@@ -52,8 +52,10 @@ function ContractsList({ fixedStatus }: { fixedStatus?: ContractStatus }) {
   const [editingContract, setEditingContract] = useState<ContractWithCustomer | null>(null)
   const [isExporting, setIsExporting] = useState(false)
   const showCompanyCommission = canViewCompanyCommission(currentUser?.role ?? 'viewer')
+  const canExport = canAccessModule(currentUser, 'contracts.export')
 
   async function handleExport() {
+    if (!canExport) return
     setIsExporting(true)
     try {
       const rows = await fetchAllContractsForExport({
@@ -328,7 +330,7 @@ function ContractsList({ fixedStatus }: { fixedStatus?: ContractStatus }) {
               onChange={(e) => setDateParam('endsTo', e.target.value)}
             />
           </Field>
-          <Button
+          {canExport && <Button
             variant="outline"
             className="self-end"
             onClick={handleExport}
@@ -336,7 +338,7 @@ function ContractsList({ fixedStatus }: { fixedStatus?: ContractStatus }) {
           >
             <Download className="h-4 w-4" />
             {isExporting ? 'Exportando...' : 'Exportar Excel'}
-          </Button>
+          </Button>}
         </div>
       </div>
 

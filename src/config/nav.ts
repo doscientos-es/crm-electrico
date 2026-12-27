@@ -12,7 +12,7 @@ import {
 	Wallet,
 	Zap,
 } from "lucide-react";
-import { canAccessCustomers, canViewAnnouncements, canViewSettlements, type CustomerAccessProfile } from "../lib/permissions";
+import { canAccessCustomers, canAccessModule, canViewAnnouncements, canViewSettlements, type CustomerAccessProfile } from "../lib/permissions";
 import type { AppRole } from "../types/database.types";
 
 interface NavItem {
@@ -101,10 +101,23 @@ export const navItems: NavItem[] = [
 
 const customerPages = new Set(['/dashboard', '/customers', '/contracts', '/renewals', '/documents', '/incidents']);
 
+export function canOpenModule(path: string, profile: CustomerAccessProfile) {
+	switch (path) {
+		case '/customers/print': return canAccessModule(profile, 'customers.print');
+		case '/contracts':
+		case '/renewals': return canAccessModule(profile, 'contracts.read');
+		case '/incidents': return canAccessModule(profile, 'incidents.read');
+		case '/documents': return canAccessModule(profile, 'documents.read');
+		case '/agenda': return canAccessModule(profile, 'agenda.personal') || canAccessModule(profile, 'agenda.team');
+		case '/announcements': return canAccessModule(profile, 'announcements.read');
+		case '/settlements': return canAccessModule(profile, 'settlements.own');
+		default: return !customerPages.has(path) || canAccessCustomers(profile);
+	}
+}
+
 export function visibleNavItems(role: AppRole | null | undefined, profile?: CustomerAccessProfile | null) {
 	return navItems.filter((item) => item.enabled !== false
-		&& (!item.canAccess || item.canAccess(role))
-		&& (!profile || !customerPages.has(item.href) || canAccessCustomers(profile)));
+		&& (profile ? canOpenModule(item.href, profile) : !item.canAccess || item.canAccess(role)));
 }
 
 export const appBrand = {

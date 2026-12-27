@@ -5,7 +5,9 @@ import logoUrl from '../assets/media/logo.png'
 import { PageHeader } from '../components/data-table/Toolbar'
 import { Button } from '../components/ui/button'
 import { appBrand } from '../config/nav'
+import { useAuth } from '../features/auth/AuthContext'
 import { getContractRenewalStage, getDaysToContractEnd } from '../lib/customer-workflow'
+import { canAccessModule } from '../lib/permissions'
 import { useContractStats, useContractsDueForRenewal } from '../services/contracts.service'
 import { useCustomerCount } from '../services/customers.service'
 import { dashboardContractKpis, type ContractKpiIcon } from './dashboard-kpis'
@@ -27,7 +29,15 @@ const contractKpiIcons: Record<ContractKpiIcon, React.ReactNode> = {
   terminated: <Ban />,
 }
 
-export function DashboardRoute() {
+export function AuthorizedDashboardRoute() {
+  const { profile } = useAuth()
+  return <DashboardRoute canReadContracts={canAccessModule(profile, 'contracts.read')} canReadIncidents={canAccessModule(profile, 'incidents.read')} />
+}
+
+export function DashboardRoute({ canReadContracts = true, canReadIncidents = true }: {
+  canReadContracts?: boolean
+  canReadIncidents?: boolean
+}) {
   const { data: activeCustomerCount = 0 } = useCustomerCount({ status: 'active' })
   const { data: renewalContracts = [] } = useContractsDueForRenewal(60)
   const {
@@ -93,11 +103,11 @@ export function DashboardRoute() {
             <h2 className="text-xl font-semibold text-white md:text-2xl">{appBrand.name}</h2>
             <p className="mt-1 text-sm text-white/60">{appBrand.description} · Panel de gestión de cartera</p>
           </div>
-          <div className="ml-auto shrink-0">
+          {canReadContracts && <div className="ml-auto shrink-0">
             <Button asChild className="bg-warning text-warning-foreground hover:bg-warning/80 font-semibold">
               <Link to="/renewals">Ver renovaciones</Link>
             </Button>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -109,13 +119,13 @@ export function DashboardRoute() {
       {/* KPIs — Cartera */}
       <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-brand-border bg-brand-border/60 sm:grid-cols-4">
         <Kpi title="Clientes activos" value={kpis.activeCount} icon={<Activity />} href="/customers?status=active" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
-        <Kpi title="Contratos urgentes" value={kpis.urgentCount} icon={<CalendarClock />} href="/renewals?stage=urgent" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
-        <Kpi title="Vencen este mes" value={kpis.thisMonthCount} icon={<Users />} href="/renewals" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
-        <Kpi title="Contratos con incidencia" value={kpis.incidents} icon={<AlertTriangle />} highlight={kpis.incidents > 0 ? 'danger' : undefined} href="/incidents" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />
+        {canReadContracts && <Kpi title="Contratos urgentes" value={kpis.urgentCount} icon={<CalendarClock />} href="/renewals?stage=urgent" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />}
+        {canReadContracts && <Kpi title="Vencen este mes" value={kpis.thisMonthCount} icon={<Users />} href="/renewals" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />}
+        {canReadIncidents && <Kpi title="Contratos con incidencia" value={kpis.incidents} icon={<AlertTriangle />} highlight={kpis.incidents > 0 ? 'danger' : undefined} href="/incidents" cellBg="bg-brand-subtle hover:bg-brand-subtle/70" />}
       </section>
 
       {/* KPIs — Contratos */}
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-notice-border bg-notice-border/60 md:grid-cols-3 xl:grid-cols-9">
+      {canReadContracts && <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-notice-border bg-notice-border/60 md:grid-cols-3 xl:grid-cols-9">
         {dashboardContractKpis.map((item) => {
           const value = contractStats[item.metric]
           return (
@@ -130,12 +140,12 @@ export function DashboardRoute() {
             />
           )
         })}
-      </section>
+      </section>}
 
 
       {/* Urgent contract renewals */}
       <section>
-        {urgentRenewals.length > 0 && (
+        {canReadContracts && urgentRenewals.length > 0 && (
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-foreground">Contratos próximos a vencer</h2>

@@ -1,74 +1,33 @@
-# Permisos individuales de clientes — fase 1
+# Permisos de comerciales
 
-## Alcance implementado
+Los administradores configuran los permisos en **Ajustes → Equipo → Permisos**.
+Los comerciales heredan las reglas de su rol y pueden tener excepciones por
+módulo. El control de lectura de clientes protege también su actividad y los
+recursos relacionados. Contratos, incidencias y agenda vinculada verifican
+explícitamente la cartera en PostgreSQL.
 
-- Rama `feat/commercial-customer-permissions`, basada en `origin/main` (`44e8ebb`).
-- Ficha modal desde Ajustes → Equipo → Permisos de cada comercial.
-- Switches accesibles para ver, crear y editar, carga/error/reintento, cancelar y guardado explícito.
-- Quitar lectura apaga crear/editar; reactivar lectura permite elegirlos de nuevo.
-- Valores iniciales compatibles con las cuentas existentes; aislamiento por cartera.
-- Persistencia en `commercial_customer_permissions`, con editor y fecha estampados en servidor.
-- Restricciones de PostgreSQL por operación y lectura de datos/archivos relacionados.
-- Guardas de rutas, navegación/buscador y formularios; permiso de editar aplicado a notas de clientes en renovaciones.
-- Actualización de sesiones cada 15 segundos/enfoque, cancelación de consultas y limpieza de estado/caché al cambiar acceso.
+- **Clientes y contratos**. Altas y edición según el rol y las excepciones. El
+  seguimiento de renovaciones y la gestión de incidencias tienen su propio permiso.
+- **Documentos**. Consulta y subida se controlan en PostgreSQL y Storage.
+  Los archivos ya descargados y las URLs firmadas emitidas antes de un cambio
+  no se pueden revocar desde la interfaz.
+- **Agenda y anuncios**. Agenda personal y compartida se gestionan por separado.
+  La publicación de anuncios sigue reservada a administradores.
+- **Liquidaciones**. El comercial autorizado consulta las de su propia cartera
+  mediante `my_commercial_settlements()`, con filtros y paginación. Los
+  administradores conservan la gestión completa.
+- **Exportación e impresión**. Son acciones de la interfaz. Los permisos de
+  consulta siguen determinando qué datos son accesibles desde PostgreSQL y Storage.
 
-## Decisiones
+## Publicación y verificación
 
-Se conserva React 19, React Router 7, Vite 8, TanStack Query y Supabase. Se usan el
-diálogo Radix y los componentes existentes; no se incorporan dependencias ni se
-migra el router, UI, PWA o configuración compartida. Los módulos de facturación
-y publicación no aplican a esta fase.
+1. Aplicar primero la protección de Storage `20261222150000`, si falta.
+2. Aplicar en orden `20261227120000`, `20261227120001` y `20261227120002`.
+3. Confirmar que PostgREST expone la relación de permisos del perfil y la función
+   de liquidaciones propias. Publicar después el frontend.
+4. Comprobar con un administrador y un comercial de prueba que los cambios
+   afectan a la sesión abierta y que otra cartera queda fuera de las consultas.
 
-Los permisos individuales solo ajustan comerciales. Administradores/propietarios
-mantienen sus reglas y la suspensión general tiene prioridad. Las políticas
-nuevas son restrictivas para combinarse con políticas permisivas históricas,
-sin conceder acceso adicional a otras carteras. Los permisos de contratos,
-documentos, exportación y reasignación no se hacen configurables en esta fase.
-
-## Validación realizada
-
-Entorno: Windows, Node 26.15.1, pnpm 9.15.2. Dependencias del lockfile instalado
-con `pnpm install --frozen-lockfile`.
-
-| Comprobación | Resultado |
-| --- | --- |
-| `pnpm exec vitest run --pool=threads --maxWorkers=1` | PASA: 31 archivos, 148 tests |
-| `node --test scripts/import-excel.node-check.mjs` | PASA: 1 test de importación |
-| `pnpm lint` | PASA: sin errores, 21 advertencias de hooks/Fast Refresh existentes |
-| `pnpm build` | PASA: TypeScript, Vite y PWA; avisos de tamaño de bundle y Browserslist antiguo |
-| Cadena completa de migraciones | PASA en PostgreSQL temporal 17.12 |
-| `commercial_customer_permissions_test.sql` | PASA: 35 aserciones pgTAP |
-| `document_storage_rls_test.sql` | PASA: 49 aserciones pgTAP de regresión |
-| Revisión visual en navegador y smoke con Auth/PostgREST reales | NO EJECUTADO |
-| Despliegue/migración de producción | NO EJECUTADO |
-
-Los tests SQL se ejecutaron con un PostgreSQL portable aislado, verificado con
-el SHA256 del distribuidor, y pgTAP de su fuente oficial. El bootstrap aporta
-esquemas mínimos `auth`/`storage`, roles y lectura de claims equivalentes para
-ejecutar todas las migraciones del repositorio. Prueba PostgreSQL/RLS reales,
-pero no sustituye un smoke del stack Supabase con Auth, Storage y PostgREST.
-Cada test SQL revierte sus fixtures con `ROLLBACK`. No se usaron datos reales.
-
-El arranque inicial de Vitest con forks simultáneos agotó el tiempo de inicio de
-workers en Windows; la ejecución completa con un único worker de threads pasó.
-El repositorio no expone `quality`; se ejecutaron sus controles reales, sin
-introducir un contrato nuevo de CI o relajar pruebas.
-
-## Publicación y comprobación pendiente
-
-1. En un entorno autorizado de Supabase, aplicar primero
-   `20261227120000_commercial_customer_permissions.sql` y confirmar la relación
-   PostgREST `commercial_customer_permissions_profile_id_fkey`.
-2. Publicar frontend y verificar con un administrador y un comercial de prueba:
-   abrir ficha, quitar/restaurar cada permiso, comprobar una sesión ya abierta,
-   petición directa y otra cartera.
-3. Vigilar errores de carga de perfil/permisos. La consulta falla cerrada cuando
-   falta la tabla/relación, por lo que desplegar frontend antes de la migración
-   impediría cargar perfiles.
-
-Para revertir la interfaz, el frontend anterior puede convivir con la migración;
-las restricciones de base de datos seguirán vigentes. Antes de retirar la
-migración, evaluar las configuraciones guardadas y coordinar una migración
-inversa explícita: eliminar políticas/permisos sin más restauraría capacidades.
-Las URLs firmadas ya emitidas mantienen su caducidad; los archivos descargados
-no se revocan.
+Validar con `pnpm lint`, `pnpm test`, `pnpm build` y las pruebas SQL de
+`supabase/tests/database` en una base desechable. El PR se verificó también con
+Auth, PostgREST y Storage de Supabase mediante datos sintéticos.

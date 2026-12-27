@@ -23,7 +23,7 @@ export type AuthProfile = Tables<'profiles'> & { customer_permissions: CustomerP
 
 export async function fetchProfileById(userId: string): Promise<AuthProfile | null> {
   const { data, error } = await supabase.from('profiles')
-    .select('*, customer_permissions:commercial_customer_permissions!commercial_customer_permissions_profile_id_fkey(can_view, can_create, can_edit)')
+    .select('*, customer_permissions:commercial_customer_permissions!commercial_customer_permissions_profile_id_fkey(can_view, can_create, can_edit, module_overrides)')
     .eq('id', userId).single()
   if (error) return null
   return data as AuthProfile

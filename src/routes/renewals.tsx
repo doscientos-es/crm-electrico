@@ -17,7 +17,7 @@ import { useDebounce } from '../hooks/use-debounce'
 import { usePagination } from '../hooks/use-pagination'
 import { getContractRenewalStage, getDaysToContractEnd } from '../lib/customer-workflow'
 import { formatDate } from '../lib/formatters'
-import { can, canAccessCustomers } from '../lib/permissions'
+import { canAccessModule, canAccessCustomers } from '../lib/permissions'
 import { cn } from '../lib/utils'
 import { useContractProviders, useContractsDueForRenewal } from '../services/contracts.service'
 import { useProfiles } from '../services/profiles.service'
@@ -44,7 +44,7 @@ function DaysBadge({ days }: { days: number | undefined }) {
 
 export function RenewalsRoute() {
   const { profile: currentUser } = useAuth()
-  const canEdit = can(currentUser?.role ?? 'viewer', 'customers:write')
+  const canEdit = canAccessModule(currentUser, 'renewals.follow_up')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 

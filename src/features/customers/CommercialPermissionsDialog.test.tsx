@@ -99,4 +99,27 @@ describe('ficha de permisos desde Equipo', () => {
     expect(document.querySelector('[role=switch]')).toBeNull()
     expect(api.write).not.toHaveBeenCalled()
   })
+
+  it('guarda excepciones por módulo y permite volver a heredar', async () => {
+    api.read.mockResolvedValue({
+      data: { can_view: true, can_create: true, can_edit: true, module_overrides: { 'incidents.read': false } },
+      error: null,
+    })
+    await open()
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[role=dialog] button'))
+    await act(async () => buttons.find((button) => button.textContent === 'Módulos')!.click())
+    const select = Array.from(document.querySelectorAll<HTMLSelectElement>('[role=dialog] select'))
+      .find((element) => element.parentElement?.textContent?.startsWith('Consultar incidencias'))!
+    expect(select.value).toBe('deny')
+    await act(async () => {
+      select.value = 'inherit'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(api.write).not.toHaveBeenCalled()
+    await act(async () => submit())
+    await settle()
+    expect(api.write).toHaveBeenCalledWith({
+      profile_id: member.id, can_view: true, can_create: true, can_edit: true, module_overrides: {},
+    })
+  })
 })

@@ -27,6 +27,7 @@ import {
   type CalendarView,
 } from '../features/agenda/calendar'
 import { useAuth } from '../features/auth/AuthContext'
+import { canAccessModule } from '../lib/permissions'
 import { cn } from '../lib/utils'
 import { type ContractForCalendar, useContractsForCalendar } from '../services/contracts.service'
 import {
@@ -66,7 +67,8 @@ export function AgendaRoute() {
 
 function AgendaView() {
   const { profile } = useAuth()
-  const canCreate = Boolean(profile?.role && profile.role !== 'viewer')
+  const canCreate = Boolean(profile?.role && profile.role !== 'viewer'
+    && (canAccessModule(profile, 'agenda.personal') || canAccessModule(profile, 'agenda.team')))
   const today = new Date()
   const [cursor, setCursor] = useState(() => new Date())
   const [view, setView] = useState<CalendarView | 'list'>(() =>
@@ -327,19 +329,22 @@ function CreateTaskDialog({
   prefillDate: string
 }) {
   const { profile } = useAuth()
+  const canUseTeamAgenda = canAccessModule(profile, 'agenda.team')
+  const canUsePersonalAgenda = canAccessModule(profile, 'agenda.personal')
   const create = useCreateTask()
 
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(prefillDate)
   const [time, setTime] = useState('09:00')
-  const [entryType, setEntryType] = useState<AgendaEntryType>('agenda')
+  const [entryType, setEntryType] = useState<AgendaEntryType>(canUseTeamAgenda ? 'agenda' : 'reminder')
   const [priority, setPriority] = useState<TaskPriority>('medium')
   const [description, setDescription] = useState('')
   const [customerId, setCustomerId] = useState('')
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!title.trim() || !date || !time || create.isPending) return
+    if (!title.trim() || !date || !time || create.isPending
+      || (entryType === 'agenda' ? !canUseTeamAgenda : !canUsePersonalAgenda)) return
     try {
       await create.mutateAsync({
         title: title.trim(),
@@ -365,7 +370,9 @@ function CreateTaskDialog({
             value={entryType}
             onChange={(e) => setEntryType(e.target.value as AgendaEntryType)}
           >
-            {(Object.keys(entryTypeLabels) as AgendaEntryType[]).map((type) => (
+            {(Object.keys(entryTypeLabels) as AgendaEntryType[]).filter((type) => (
+              type === 'agenda' ? canUseTeamAgenda : canUsePersonalAgenda
+            )).map((type) => (
               <option key={type} value={type}>
                 {entryTypeLabels[type]}
               </option>

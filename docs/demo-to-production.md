@@ -9,6 +9,5 @@
 | Editar cliente/notas | `customers` | Roles existentes; comercial con lectura/editar en su cartera | UPDATE USING/WITH CHECK | pgTAP: edición, solo lectura y reasignación |
 | Refrescar sesión | Perfil y relación de permisos | Usuario autenticado | RLS y lectura del estado actual | Vitest: revocación, retirada de caché, fallo y respuesta tardía |
 
-Estado: implementación y tests unitarios/integración PostgreSQL completados.
-Pendiente el smoke con Supabase completo y el despliegue autorizado. Ver
-`implementation-status.md` para comandos, entorno y limitaciones.
+La validación de módulos y del flujo con Supabase completo se describe en
+`implementation-status.md`, junto con el orden de publicación y las limitaciones.

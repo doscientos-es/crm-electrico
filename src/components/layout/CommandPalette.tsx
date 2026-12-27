@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom'
 import logo from '../../assets/media/logo.png'
 import { appBrand, visibleNavItems } from '../../config/nav'
 import { useAuth } from '../../features/auth/AuthContext'
-import { canAccessCustomers } from '../../lib/permissions'
+import { canAccessCustomers, canAccessModule } from '../../lib/permissions'
 import { useCustomers } from '../../services/customers.service'
 import { useDocuments } from '../../services/documents.service'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from '../ui/dialog'
@@ -92,7 +92,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       .slice(0, 6)
       .map((c) => ({ id: `customer-${c.id}`, category: 'Clientes', categoryIcon: Building2, label: c.name, sublabel: c.company ?? c.email ?? c.city ?? undefined, href: `/customers/${c.id}`, icon: Building2 }))
 
-    const docs: ResultItem[] = documents
+    const docs: ResultItem[] = (canAccessModule(profile, 'documents.read') ? documents : [])
       .filter((d) => d.file_name.toLowerCase().includes(q))
       .slice(0, 4)
       .map((d) => ({ id: `doc-${d.id}`, category: 'Documentos', categoryIcon: FileArchive, label: d.file_name, sublabel: d.type, href: '/documents', icon: FileArchive }))

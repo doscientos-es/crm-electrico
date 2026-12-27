@@ -15,7 +15,7 @@ import { CustomerFormDialog } from '../features/customers/CustomerFormDialog'
 import { usePagination } from '../hooks/use-pagination'
 import { getDaysToContractEnd } from '../lib/customer-workflow'
 import { formatDate, formatDateTime, relativeTime } from '../lib/formatters'
-import { canDownloadPdf, canViewCompanyCommission } from '../lib/permissions'
+import { canAccessModule, canDownloadPdf, canViewCompanyCommission } from '../lib/permissions'
 import { isImageDocument, isPdfDocument } from '../lib/storage'
 import { type ActivityLogWithActor, getActivityLabel, getContactChannel, getContactNotes, useCustomerActivity } from '../services/activity.service'
 import { useContracts, useDeleteContract } from '../services/contracts.service'
@@ -56,6 +56,9 @@ export function CustomerDetailRoute() {
   const navigate = useNavigate()
   const { profile: currentUser } = useAuth()
   const showCompanyCommission = canViewCompanyCommission(currentUser?.role ?? 'viewer')
+  const canReadContracts = canAccessModule(currentUser, 'contracts.read')
+  const canWriteContracts = canAccessModule(currentUser, 'contracts.write')
+  const canReadDocuments = canAccessModule(currentUser, 'documents.read')
   const canDeleteCustomer = currentUser?.role === 'owner' || currentUser?.role === 'admin'
   const [confirmDeleteCustomer, setConfirmDeleteCustomer] = useState(false)
 
@@ -154,10 +157,10 @@ export function CustomerDetailRoute() {
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline">
+            {canAccessModule(currentUser, 'customers.print') && <Button asChild size="sm" variant="outline">
               <Link to={`/customers/${customer.id}/print`}><Printer /> Imprimir resumen</Link>
-            </Button>
-            <DocumentUploadDialog
+            </Button>}
+            {canAccessModule(currentUser, 'documents.upload') && <DocumentUploadDialog
               customerId={customer.id}
               customerName={customer.name}
               trigger={
@@ -165,7 +168,7 @@ export function CustomerDetailRoute() {
                   <Upload className="h-4 w-4" />Subir documento
                 </Button>
               }
-            />
+            />}
             <CustomerFormDialog customer={customer} />
           </div>
         }
@@ -215,7 +218,7 @@ export function CustomerDetailRoute() {
       </section>
 
       {/* Contracts — section heading + table */}
-      <section className="mt-8">
+      {canReadContracts && <section className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-foreground">Contratos energéticos</h3>
           <ContractFormDialog customerId={customer.id} />
@@ -253,7 +256,7 @@ export function CustomerDetailRoute() {
                 <Td>
                   <div className="flex items-center justify-end gap-1">
                     <ContractFormDialog customerId={customer.id} contract={contract} />
-                    <Button
+                    {canWriteContracts && (contract.status !== 'incident' || canAccessModule(currentUser, 'incidents.resolve')) && <Button
                       size="icon"
                       variant="ghost"
                       aria-label="Eliminar contrato"
@@ -262,20 +265,20 @@ export function CustomerDetailRoute() {
                       }}
                     >
                       <Trash2 className="h-4 w-4" />
-                    </Button>
+                    </Button>}
                   </div>
                 </Td>
               </Tr>
             ))}
           </DataTable>
         )}
-      </section>
+      </section>}
 
       {/* Documents — section heading + table, no card wrapper */}
-      <section className="mt-8">
+      {canReadDocuments && <section className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-foreground">Documentos del cliente</h3>
-          <DocumentUploadDialog
+          {canAccessModule(currentUser, 'documents.upload') && <DocumentUploadDialog
             customerId={customer.id}
             customerName={customer.name}
             trigger={
@@ -283,7 +286,7 @@ export function CustomerDetailRoute() {
                 <Upload className="h-4 w-4" />Subir documento
               </Button>
             }
-          />
+          />}
         </div>
         {documentsError ? <p className="text-sm text-destructive">No se pudieron cargar los documentos.</p> : <DataTable
           headers={['Archivo', 'Tipo', 'Fecha', 'Ruta', { label: 'Acciones', align: 'right' }]}
@@ -327,7 +330,7 @@ export function CustomerDetailRoute() {
             </Tr>
           ))}
         </DataTable>}
-      </section>
+      </section>}
 
       {/* Activity history ─ all events */}
       <section className="mt-8">
