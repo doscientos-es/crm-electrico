@@ -10,6 +10,7 @@ import { Field, Input, Select } from '../components/ui/input'
 import { DataTable, EmptyState, Td, Tr } from '../components/ui/table'
 import { customerStatusLabels } from '../config/constants'
 import { useAuth } from '../features/auth/AuthContext'
+import { canAccessModule } from '../lib/permissions'
 import { CustomerFormDialog } from '../features/customers/CustomerFormDialog'
 import { useDebounce } from '../hooks/use-debounce'
 import { exportToCSV } from '../lib/export'
@@ -38,6 +39,7 @@ const PAGE_SIZE = 25
 
 export function CustomersRoute() {
   const { profile: currentUser } = useAuth()
+  const canExport = canAccessModule(currentUser, 'customers.export')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [exportPeriod, setExportPeriod] = useState<ExportPeriod>('all')
@@ -64,6 +66,7 @@ export function CustomersRoute() {
   })
 
   async function handleExport() {
+    if (!canExport) return
     setIsExporting(true)
     try {
       const rows = await fetchAllCustomersForExport({
@@ -149,19 +152,19 @@ export function CustomersRoute() {
             </Select>
           </Field>
         )}
-        <Field label="Alta desde" className="w-44">
+        {canExport && <Field label="Alta desde" className="w-44">
           <Select value={exportPeriod} onChange={(e) => setExportPeriod(e.target.value as ExportPeriod)}>
             {Object.entries(PERIOD_LABELS).map(([v, l]) => (
               <option key={v} value={v}>{l}</option>
             ))}
           </Select>
-        </Field>
-        <div className="flex items-end">
+        </Field>}
+        {canExport && <div className="flex items-end">
           <Button variant="outline" size="default" onClick={handleExport} disabled={isExporting}>
             <Download className="h-4 w-4" />
             {isExporting ? 'Exportando...' : 'Exportar Excel'}
           </Button>
-        </div>
+        </div>}
       </div>
 
       {isError ? (

@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,6 +12,7 @@ import { useAuth } from '../features/auth/AuthContext'
 import { settlementLabel, type SettlementStatus } from '../features/settlements/settlement'
 import { formatDate, money } from '../lib/formatters'
 import { exportToXlsx } from '../lib/export'
+import { supabase } from '../lib/supabase'
 import {
   fetchAllSettlementsForExport,
   useAllContracts,
@@ -22,6 +24,58 @@ import { useProfiles } from '../services/profiles.service'
 const PAGE_SIZE = 25
 
 export function SettlementsRoute() {
+  const { profile } = useAuth()
+  return profile?.role === 'sales'
+    ? <CommercialSettlements key={profile.id} userId={profile.id} />
+    : <TeamSettlements />
+}
+
+function CommercialSettlements({ userId }: { userId: string }) {
+  const [page, setPage] = useState(1)
+  const [status, setStatus] = useState('all')
+  const { data, isPending, isError } = useQuery({
+    queryKey: ['commercial-settlements', userId, status, page],
+    queryFn: async () => {
+      let query = supabase.rpc('my_commercial_settlements', undefined, { count: 'exact' })
+      if (status !== 'all') query = query.eq('settlement_status', status)
+      const { data, count, error } = await query.order('settlement_date', { ascending: false, nullsFirst: true })
+        .order('id').range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+      if (error) throw error
+      return { rows: data ?? [], total: count ?? 0 }
+    },
+  })
+
+  return (
+    <div className="flex h-full flex-col">
+      <PageHeader title="Mis liquidaciones" description="Liquidaciones de los contratos de tu cartera." />
+      <Field label="Liquidación" className="mb-4 w-52">
+        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
+          <option value="all">Todas</option>
+          <option value="pending">Pendientes de liquidar</option>
+          <option value="paid">Liquidadas</option>
+        </Select>
+      </Field>
+      {isError ? <p role="alert" className="text-sm text-destructive">No se pudieron cargar las liquidaciones.</p>
+        : data?.total === 0 ? <EmptyState title="Sin liquidaciones" description="No hay liquidaciones con el filtro seleccionado." />
+        : <DataTable fillHeight headers={['Cliente', 'CUPS', 'Comercializadora', 'Comisión', 'Liquidación', 'Fecha']}
+            isLoading={isPending} loadingLabel="Cargando liquidaciones…"
+            pagination={data ? { page, pageSize: PAGE_SIZE, total: data.total, totalPages: Math.ceil(data.total / PAGE_SIZE), onPageChange: setPage } : undefined}>
+            {data?.rows.map((row) => (
+              <Tr key={row.id}>
+                <Td variant="primary">{row.customer_name}</Td>
+                <Td>{row.cups ?? '—'}</Td>
+                <Td>{row.provider ?? '—'}</Td>
+                <Td>{money.format(row.commission ?? 0)}</Td>
+                <Td>{settlementLabel(row.settlement_status === 'paid' ? 'paid' : 'pending')}</Td>
+                <Td>{formatDate(row.settlement_date ?? undefined)}</Td>
+              </Tr>
+            ))}
+          </DataTable>}
+    </div>
+  )
+}
+
+function TeamSettlements() {
   const { profile } = useAuth()
   const [status, setStatus] = useState<'all' | SettlementStatus>('all')
   const [owner, setOwner] = useState('all')

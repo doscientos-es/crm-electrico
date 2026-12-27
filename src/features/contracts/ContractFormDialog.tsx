@@ -20,7 +20,7 @@ import { Dialog } from '../../components/ui/dialog'
 import { Field, Input, InputGroup, Select, Textarea } from '../../components/ui/input'
 import { contractStatusLabels } from '../../config/constants'
 import { useToastError } from '../../hooks/use-toast-error'
-import { canViewCompanyCommission } from '../../lib/permissions'
+import { canAccessModule, canViewCompanyCommission } from '../../lib/permissions'
 import { type ContractFormValues, contractSchema } from '../../schemas/forms.schema'
 import {
   type ContractRow,
@@ -80,6 +80,9 @@ export function ContractFormDialog({
   const { profile: currentUser } = useAuth()
   const onError = useToastError()
   const showCompanyCommission = canViewCompanyCommission(currentUser?.role ?? 'viewer')
+  const canWrite = canAccessModule(currentUser, 'contracts.write')
+  const canResolve = canAccessModule(currentUser, 'incidents.resolve')
+  const canFollowUp = canAccessModule(currentUser, 'renewals.follow_up')
 
   // The customer's address to optionally copy into the contract's supply address.
   // Falls back to legacy supply fields for customers created before the move.
@@ -97,7 +100,7 @@ export function ContractFormDialog({
   const isPending = createContract.isPending || updateContract.isPending
 
   function handleDelete() {
-    if (!contract) return
+    if (!contract || !canWrite || (contract.status === 'incident' && !canResolve)) return
     deleteContract.mutate(contract.id, {
       onSuccess: () => {
         toast.success('Contrato eliminado')
@@ -158,18 +161,19 @@ export function ContractFormDialog({
   const contractStatus = useWatch({ control, name: 'status' })
 
   function onSubmit(values: ContractFormValues) {
+    if (!canWrite || (prefillFrom && !canFollowUp)) return
     const payload = {
       customer_id: customerId,
       status: values.status === activeExpiredFilter ? ('active' as const) : values.status,
-      ...(values.status === activeExpiredFilter
+      ...(canFollowUp && (values.status === activeExpiredFilter
         ? {
             renewal_followup_status: 'expired' as const,
             renewal_ends_at: values.renewal_ends_at || null,
           }
         : contract?.renewal_followup_status === 'expired'
           ? { renewal_followup_status: null, renewal_ends_at: null }
-          : {}),
-      ...(values.status === 'incident' ? { incident_reason: values.incident_reason?.trim() } : {}),
+          : {})),
+      ...(canResolve && values.status === 'incident' ? { incident_reason: values.incident_reason?.trim() } : {}),
       cups: values.cups || null,
       provider: values.provider || null,
       sales_channel: values.sales_channel || null,
@@ -232,6 +236,8 @@ export function ContractFormDialog({
     }
   }
 
+  if (!isEditing && (!canWrite || (prefillFrom && !canFollowUp))) return null
+
   return (
     <Dialog
       open={open}
@@ -240,12 +246,12 @@ export function ContractFormDialog({
         if (!next) reset()
       }}
       size="xl"
-      title={isEditing ? 'Editar contrato' : prefillFrom ? 'Renovar contrato' : 'Nuevo contrato'}
+      title={isEditing ? (canWrite ? 'Editar contrato' : 'Ver contrato') : prefillFrom ? 'Renovar contrato' : 'Nuevo contrato'}
       trigger={
         controlledOpen !== undefined ? undefined : isEditing ? (
           <Button variant="secondary" size="sm">
             <Pencil className="h-4 w-4" />
-            Editar
+            {canWrite ? 'Editar' : 'Ver'}
           </Button>
         ) : prefillFrom ? (
           <Button size="sm" variant="default">
@@ -261,6 +267,7 @@ export function ContractFormDialog({
       }
     >
       <form className="grid gap-4" onSubmit={handleSubmit(onSubmit as never)}>
+        <fieldset disabled={!canWrite} className="grid min-w-0 gap-4">
         {/* ── Identificación ── */}
         <div className="grid items-start gap-4 md:grid-cols-2">
           <SectionHeader title="Identificación" />
@@ -268,11 +275,14 @@ export function ContractFormDialog({
           <Field label="Estado" error={errors.status?.message} required>
             <Select {...register('status')}>
               {Object.entries(contractStatusLabels).map(([value, label]) => (
-                <option key={value} value={value}>
+                <option key={value} value={value} disabled={
+                  (!canResolve && (value === 'incident' || contract?.status === 'incident') && value !== contract?.status)
+                  || (!canFollowUp && contract?.renewal_followup_status === 'expired' && value !== activeExpiredFilter)
+                }>
                   {label}
                 </option>
               ))}
-              <option value={activeExpiredFilter}>{renewalFollowupLabels.expired}</option>
+              <option value={activeExpiredFilter} disabled={!canFollowUp && contract?.renewal_followup_status !== 'expired'}>{renewalFollowupLabels.expired}</option>
             </Select>
           </Field>
 
@@ -281,7 +291,7 @@ export function ContractFormDialog({
               label="Fecha final de renovación (opcional)"
               error={errors.renewal_ends_at?.message}
             >
-              <Input type="date" {...register('renewal_ends_at')} />
+              <Input type="date" {...register('renewal_ends_at')} readOnly={!canFollowUp} />
             </Field>
           )}
 
@@ -289,6 +299,7 @@ export function ContractFormDialog({
             <Field label="Motivo de la incidencia" error={errors.incident_reason?.message} required>
               <Textarea
                 {...register('incident_reason')}
+                readOnly={!canResolve}
                 placeholder="Describe el motivo de la incidencia…"
               />
             </Field>
@@ -562,13 +573,14 @@ export function ContractFormDialog({
           />
         </Field>
 
-        <div className="flex items-center gap-2">
+        </fieldset>
+        {canWrite && <div className="flex items-center gap-2">
           <Button type="submit" size="lg" disabled={isPending} className="flex-1">
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             {isPending ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Guardar contrato'}
           </Button>
 
-          {isEditing && !confirmDelete && (
+          {isEditing && (contract?.status !== 'incident' || canResolve) && !confirmDelete && (
             <Button
               type="button"
               variant="outline"
@@ -607,7 +619,7 @@ export function ContractFormDialog({
               </Button>
             </div>
           )}
-        </div>
+        </div>}
       </form>
     </Dialog>
   )

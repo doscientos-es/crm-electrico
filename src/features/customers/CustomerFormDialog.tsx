@@ -12,6 +12,7 @@ import { useToastError } from '../../hooks/use-toast-error'
 import { type CustomerFormValues, customerSchema } from '../../schemas/customer.schema'
 import { type CustomerRow, useCreateCustomer, useUpdateCustomer } from '../../services/customers.service'
 import { useProfiles } from '../../services/profiles.service'
+import { canAccessCustomers } from '../../lib/permissions'
 
 type FullFormValues = CustomerFormValues & {
   assigned_to: string
@@ -67,6 +68,7 @@ export function CustomerFormDialog({ customer }: { customer?: CustomerRow }) {
   })
 
   function onSubmit(values: FullFormValues) {
+    if (!canAccessCustomers(currentUser, isEditing ? 'update' : 'create')) return
     const products = (values.products_services ?? '').split(',').map((s: string) => s.trim()).filter(Boolean)
     const common = {
       type: values.type,
@@ -82,7 +84,7 @@ export function CustomerFormDialog({ customer }: { customer?: CustomerRow }) {
       mailing_city: values.mailing_city || null,
       mailing_province: values.mailing_province || null,
       mailing_postal_code: values.mailing_postal_code || null,
-      assigned_to: values.assigned_to || null,
+      assigned_to: currentUser?.role === 'sales' ? currentUser.id : values.assigned_to || null,
       products_services: products,
       notes: values.notes || null,
     }
@@ -93,6 +95,8 @@ export function CustomerFormDialog({ customer }: { customer?: CustomerRow }) {
       createCustomer.mutate(common, { onSuccess: (data) => { reset(); setOpen(false); navigate(`/customers/${data.id}`) }, onError })
     }
   }
+
+  if (!canAccessCustomers(currentUser, isEditing ? 'update' : 'create')) return null
 
   return (
     <Dialog
@@ -145,7 +149,7 @@ export function CustomerFormDialog({ customer }: { customer?: CustomerRow }) {
         </div>
 
         {/* ── Asignación ── */}
-        <div className="grid items-start gap-4 md:grid-cols-2">
+        {currentUser?.role !== 'sales' && <div className="grid items-start gap-4 md:grid-cols-2">
           <SectionHeader title="Asignación" />
 
           <Field
@@ -162,7 +166,7 @@ export function CustomerFormDialog({ customer }: { customer?: CustomerRow }) {
                 ))}
             </Select>
           </Field>
-        </div>
+        </div>}
 
         {/* ── Contacto ── */}
         <div className="grid items-start gap-4 md:grid-cols-2">

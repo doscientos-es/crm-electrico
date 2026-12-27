@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom'
+import { Fragment } from 'react'
 import { Button } from '../../components/ui/button'
 import { useAuth } from './AuthContext'
 
@@ -37,5 +38,6 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     )
   }
 
-  return children
+  // Discard open dialogs and other local customer state after a permission change.
+  return <Fragment key={JSON.stringify([profile.id, profile.role, profile.customer_permissions])}>{children}</Fragment>
 }

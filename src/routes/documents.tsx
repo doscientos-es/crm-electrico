@@ -14,7 +14,7 @@ import { useDebounce } from '../hooks/use-debounce'
 import { useDocumentFile } from '../hooks/use-document-file'
 import { useToastError } from '../hooks/use-toast-error'
 import { formatDate } from '../lib/formatters'
-import { canDownloadPdf } from '../lib/permissions'
+import { canAccessModule, canDownloadPdf } from '../lib/permissions'
 import { isImageDocument, isPdfDocument } from '../lib/storage'
 import { useCustomers } from '../services/customers.service'
 import { type UploadStep, useAllDocuments, useDeleteDocument, useUploadDocument } from '../services/documents.service'
@@ -26,6 +26,7 @@ const WIDE_COLUMN = 'hidden @min-[36rem]:table-cell'
 
 export function DocumentsRoute() {
   const { profile: currentUser } = useAuth()
+  const canUpload = canAccessModule(currentUser, 'documents.upload')
   const { data: customersResult } = useCustomers({ pageSize: 500 })
   const uploadDocument = useUploadDocument()
   const deleteDocument = useDeleteDocument()
@@ -68,7 +69,7 @@ export function DocumentsRoute() {
   )
 
   function handleUpload() {
-    if (!selection.file || !selection.canSubmit || !customerId || !currentUser) return
+    if (!canUpload || !selection.file || !selection.canSubmit || !customerId || !currentUser) return
     uploadDocument.mutate(
       {
         file: selection.file,
@@ -92,8 +93,8 @@ export function DocumentsRoute() {
   return (
     <div className="h-full overflow-y-auto">
       <PageHeader title="Documentos" description="Contratos, DNI y archivos varios asociados a cada cliente." />
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
-        <Card>
+      <div className={canUpload ? 'grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[420px_minmax(0,1fr)]' : 'grid min-w-0 gap-4'}>
+        {canUpload && <Card>
           <CardHeader>
             <CardTitle>Subir documento</CardTitle>
           </CardHeader>
@@ -124,7 +125,7 @@ export function DocumentsRoute() {
                 : 'Subir archivo'}
             </Button>
           </CardContent>
-        </Card>
+        </Card>}
 
         <div className="@container flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3">

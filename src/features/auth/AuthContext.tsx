@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase, fetchProfileById } from '../../lib/supabase'
-import type { Tables } from '../../types/database.types'
+import { useQueryClient } from '@tanstack/react-query'
+import { supabase, fetchProfileById, type AuthProfile } from '../../lib/supabase'
 
-type Profile = Tables<'profiles'>
+type Profile = AuthProfile
 
 interface AuthContextValue {
   session: Session | null
@@ -17,11 +17,13 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isAuthInitialized, setIsAuthInitialized] = useState(false)
   const [isProfileLoading, setIsProfileLoading] = useState(false)
   const currentUserId = useRef<string | null>(null)
+  const accessVersion = useRef<string | null>(null)
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -30,6 +32,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (currentUserId.current !== nextUserId) {
         currentUserId.current = nextUserId
         setProfile(null)
+        accessVersion.current = null
+        void queryClient.cancelQueries()
+        queryClient.clear()
         setIsProfileLoading(nextUserId !== null)
       }
 
@@ -38,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
 
     return () => subscription.unsubscribe()
-  }, [])
+  }, [queryClient])
 
   useEffect(() => {
     const userId = session?.user.id
@@ -51,7 +56,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const request = ++requestId
       const nextProfile = await fetchProfileById(userId)
       if (cancelled || request !== requestId) return
-      setProfile((previous) => nextProfile ?? previous)
+      const version = JSON.stringify([nextProfile?.id, nextProfile?.role, nextProfile?.is_active, nextProfile?.customer_permissions])
+      if (accessVersion.current !== null && accessVersion.current !== version) {
+        await queryClient.cancelQueries()
+        if (cancelled || request !== requestId) return
+        queryClient.clear()
+      }
+      accessVersion.current = version
+      setProfile(nextProfile)
       setIsProfileLoading(false)
     }
 
@@ -59,14 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus', refreshProfile)
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refreshProfile()
-    }, 60_000)
+    }, 15_000)
 
     return () => {
       cancelled = true
       window.removeEventListener('focus', refreshProfile)
       window.clearInterval(timer)
     }
-  }, [isAuthInitialized, session?.user.id])
+  }, [isAuthInitialized, session?.user.id, queryClient])
 
   async function signOut() {
     await supabase.auth.signOut()

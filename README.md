@@ -1,5 +1,50 @@
 # Renovaciones CRM MVP
 
+## Permisos de comerciales
+
+En **Ajustes → Equipo → Permisos**, propietarios y administradores pueden abrir
+la ficha de un comercial y guardar sus permisos de **ver**, **crear** y **editar
+clientes**. Sin configuración individual se conservan los tres permisos actuales.
+Los comerciales siguen limitados a su cartera; las altas de comerciales se asignan
+a sí mismos y no pueden reasignar clientes mediante este formulario o la API.
+
+Desactivar «Ver clientes» también apaga crear y editar. Bloquea el panel de
+clientes, fichas, resúmenes, contratos, renovaciones, incidencias, documentos,
+búsquedas y datos relacionados en la agenda; los avisos personales, anuncios y
+ajustes de apariencia siguen disponibles según los permisos de cada módulo.
+La pestaña **Módulos** permite heredar el rol o guardar excepciones para
+contratos, seguimiento de renovaciones, incidencias, documentos, agenda y anuncios.
+Las liquidaciones propias requieren autorización expresa. Los administradores
+conservan la gestión de las liquidaciones del equipo. Las opciones de impresión
+y exportación controlan los botones de la aplicación.
+
+Los cambios se aplican en PostgreSQL a las solicitudes posteriores al guardado.
+Las sesiones abiertas refrescan perfil/permisos al enfocar la ventana y cada
+15 segundos mientras está visible; un cambio cancela consultas, vacía la caché y
+descarta formularios abiertos. Un archivo ya descargado o una URL firmada emitida
+antes del cambio no se recupera: la URL conserva su vencimiento actual.
+
+Antes de publicar este frontend, aplicar en orden las migraciones
+`20261222150000_fix_document_storage_rls`, `20261227120000_commercial_customer_permissions`,
+`20261227120001_commercial_module_permissions` y `20261227120002_enforce_commercial_portfolio`
+que falten en el entorno. Confirmar que PostgREST reconoce la relación con `profiles`.
+El login carga perfil y permisos conjuntamente; si esa consulta falla, muestra
+«Perfil no disponible» en lugar de conservar autorizaciones anteriores.
+
+La tabla `commercial_customer_permissions` conserva la última configuración,
+fecha y administrador que la guardó. Solo se puede gestionar sobre comerciales
+de la misma organización. Las reglas RLS existentes de cartera, organización y
+suspensión se mantienen y se combinan con restricciones por operación.
+
+Pruebas de base de datos en un Supabase **local y desechable**, una vez iniciado:
+
+```bash
+pnpm exec supabase test db
+```
+
+Incluye las pruebas de permisos de clientes, de módulos y de regresión de
+documentos. No ejecutar los tests ni un reset sobre una base de producción.
+
 Demo SPA para una empresa comercializadora/gestora que trabaja una cartera existente de clientes y necesita controlar renovaciones anuales.
 
 El producto esta recortado al MVP real del cliente:
