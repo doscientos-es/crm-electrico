@@ -109,7 +109,7 @@ describe('ficha de permisos desde Equipo', () => {
     const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[role=dialog] button'))
     await act(async () => buttons.find((button) => button.textContent === 'Módulos')!.click())
     const select = Array.from(document.querySelectorAll<HTMLSelectElement>('[role=dialog] select'))
-      .find((element) => element.parentElement?.textContent?.startsWith('Consultar incidencias'))!
+      .find((element) => element.closest('label')?.querySelector('span')?.textContent === 'Consultar incidencias')!
     expect(select.value).toBe('deny')
     await act(async () => {
       select.value = 'inherit'
