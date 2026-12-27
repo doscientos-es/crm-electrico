@@ -17,7 +17,7 @@ import { useDebounce } from '../hooks/use-debounce'
 import { usePagination } from '../hooks/use-pagination'
 import { getContractRenewalStage, getDaysToContractEnd } from '../lib/customer-workflow'
 import { formatDate } from '../lib/formatters'
-import { can } from '../lib/permissions'
+import { can, canAccessCustomers } from '../lib/permissions'
 import { cn } from '../lib/utils'
 import { useContractProviders, useContractsDueForRenewal } from '../services/contracts.service'
 import { useProfiles } from '../services/profiles.service'
@@ -269,7 +269,7 @@ export function RenewalsRoute() {
                       customerName={contract.customer.name}
                       notes={contract.customer.notes}
                       updatedAt={contract.customer.updated_at}
-                      canEdit={canEdit}
+                      canEdit={canAccessCustomers(currentUser, 'update')}
                     />
                   ) : (
                     '—'

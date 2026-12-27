@@ -17,6 +17,7 @@ import { DataTable, Td, Tr } from '../components/ui/table'
 import { Tabs } from '../components/ui/tabs'
 import { contractStatusLabels, customerStatusLabels } from '../config/constants'
 import { useAuth } from '../features/auth/AuthContext'
+import { CommercialPermissionsDialog } from '../features/customers/CommercialPermissionsDialog'
 import { usePagination } from '../hooks/use-pagination'
 import { useTheme } from '../hooks/use-theme'
 import { exportToCSV } from '../lib/export'
@@ -501,7 +502,7 @@ function TeamTab() {
                         {ROLE_OPTIONS.find((option) => option.value === profile.role)?.description}
                       </p>
                       {profile.role === 'sales' && (
-                        <div><CommercialAccessAction profile={profile} /></div>
+                        <div className="flex flex-wrap gap-2"><CommercialPermissionsDialog profile={profile} /><CommercialAccessAction profile={profile} /></div>
                       )}
                     </div>
                   ) : (

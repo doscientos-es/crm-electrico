@@ -12,7 +12,7 @@ import {
 	Wallet,
 	Zap,
 } from "lucide-react";
-import { canViewAnnouncements, canViewSettlements } from "../lib/permissions";
+import { canAccessCustomers, canViewAnnouncements, canViewSettlements, type CustomerAccessProfile } from "../lib/permissions";
 import type { AppRole } from "../types/database.types";
 
 interface NavItem {
@@ -99,8 +99,12 @@ export const navItems: NavItem[] = [
 	},
 ];
 
-export function visibleNavItems(role: AppRole | null | undefined) {
-	return navItems.filter((item) => item.enabled !== false && (!item.canAccess || item.canAccess(role)));
+const customerPages = new Set(['/dashboard', '/customers', '/contracts', '/renewals', '/documents', '/incidents']);
+
+export function visibleNavItems(role: AppRole | null | undefined, profile?: CustomerAccessProfile | null) {
+	return navItems.filter((item) => item.enabled !== false
+		&& (!item.canAccess || item.canAccess(role))
+		&& (!profile || !customerPages.has(item.href) || canAccessCustomers(profile)));
 }
 
 export const appBrand = {

@@ -1,10 +1,11 @@
 import { Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { ErrorBoundary } from '../components/feedback/ErrorBoundary'
 import { PageSkeleton } from '../components/feedback/Skeleton'
 import { AppShell } from '../components/layout/AppShell'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { SettlementAccess } from '../features/settlements/SettlementAccess'
+import { CustomerAccess } from '../features/customers/CustomerAccess'
 import { lazyWithRetry } from '../lib/lazy'
 
 const LoginRoute = lazyWithRetry(() => import('../routes/login').then((m) => ({ default: m.LoginRoute })))
@@ -55,7 +56,7 @@ export function App() {
       />
       <Route
         path="/customers/:id/print"
-        element={<ProtectedRoute><Suspense fallback={<PageSkeleton kpis={0} tableRows={0} />}><ErrorBoundary level="page"><CustomerPrintRoute /></ErrorBoundary></Suspense></ProtectedRoute>}
+        element={<ProtectedRoute><CustomerAccess><Suspense fallback={<PageSkeleton kpis={0} tableRows={0} />}><ErrorBoundary level="page"><CustomerPrintRoute /></ErrorBoundary></Suspense></CustomerAccess></ProtectedRoute>}
       />
       <Route
         element={
@@ -65,6 +66,7 @@ export function App() {
         }
       >
         <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route element={<CustomerAccess><Outlet /></CustomerAccess>}>
         <Route path="/dashboard" element={<Suspense fallback={<PageSkeleton kpis={4} tableRows={6} />}><ErrorBoundary level="page"><DashboardRoute /></ErrorBoundary></Suspense>} />
         <Route path="/customers" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><CustomersRoute /></ErrorBoundary></Suspense>} />
         <Route path="/customers/:id" element={<Suspense fallback={<PageSkeleton kpis={4} tableRows={4} tableCols={3} />}><ErrorBoundary level="page"><CustomerDetailRoute /></ErrorBoundary></Suspense>} />
@@ -73,6 +75,7 @@ export function App() {
         <Route path="/renewals" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><RenewalsRoute /></ErrorBoundary></Suspense>} />
         <Route path="/documents" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><DocumentsRoute /></ErrorBoundary></Suspense>} />
         <Route path="/incidents" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><IncidentsRoute /></ErrorBoundary></Suspense>} />
+        </Route>
         <Route path="/agenda" element={<Suspense fallback={<PageSkeleton kpis={0} tableRows={0} />}><ErrorBoundary level="page"><AgendaRoute /></ErrorBoundary></Suspense>} />
         <Route path="/announcements" element={<Suspense fallback={routeFallback}><ErrorBoundary level="page"><AnnouncementsRoute /></ErrorBoundary></Suspense>} />
 

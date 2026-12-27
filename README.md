@@ -1,5 +1,46 @@
 # Renovaciones CRM MVP
 
+## Permisos individuales de clientes
+
+En **Ajustes → Equipo → Permisos**, propietarios y administradores pueden abrir
+la ficha de un comercial y guardar sus permisos de **ver**, **crear** y **editar
+clientes**. Sin configuración individual se conservan los tres permisos actuales.
+Los comerciales siguen limitados a su cartera; las altas de comerciales se asignan
+a sí mismos y no pueden reasignar clientes mediante este formulario o la API.
+
+Desactivar «Ver clientes» también apaga crear y editar. Bloquea el panel de
+clientes, fichas, resúmenes, contratos, renovaciones, incidencias, documentos,
+búsquedas y datos relacionados en la agenda; los avisos personales, anuncios y
+ajustes de apariencia siguen disponibles. Crear/editar afectan a los datos del
+cliente y sus notas. Los permisos propios de contratos/documentos quedan para
+otra fase y mantienen las reglas actuales mientras el comercial pueda leer.
+
+Los cambios se aplican en PostgreSQL a las solicitudes posteriores al guardado.
+Las sesiones abiertas refrescan perfil/permisos al enfocar la ventana y cada
+15 segundos mientras está visible; un cambio cancela consultas, vacía la caché y
+descarta formularios abiertos. Un archivo ya descargado o una URL firmada emitida
+antes del cambio no se recupera: la URL conserva su vencimiento actual.
+
+Antes de publicar este frontend, aplicar la migración
+`supabase/migrations/20261227120000_commercial_customer_permissions.sql` en el
+entorno autorizado y confirmar que PostgREST reconoce la relación con `profiles`.
+El login carga perfil y permisos conjuntamente; si esa consulta falla, muestra
+«Perfil no disponible» en lugar de conservar autorizaciones anteriores.
+
+La tabla `commercial_customer_permissions` conserva la última configuración,
+fecha y administrador que la guardó. Solo se puede gestionar sobre comerciales
+de la misma organización. Las reglas RLS existentes de cartera, organización y
+suspensión se mantienen y se combinan con restricciones por operación.
+
+Pruebas de base de datos en un Supabase **local y desechable**, una vez iniciado:
+
+```bash
+pnpm exec supabase test db
+```
+
+Incluye `commercial_customer_permissions_test.sql` y la regresión existente de
+documentos. No ejecutar los tests ni un reset sobre una base de producción.
+
 Demo SPA para una empresa comercializadora/gestora que trabaja una cartera existente de clientes y necesita controlar renovaciones anuales.
 
 El producto esta recortado al MVP real del cliente:

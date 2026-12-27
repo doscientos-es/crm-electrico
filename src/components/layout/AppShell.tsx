@@ -25,7 +25,7 @@ const sidebarSections = [
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { profile, signOut } = useAuth()
   const { data: organization } = useOrganization()
-  const items = visibleNavItems(profile?.role)
+  const items = visibleNavItems(profile?.role, profile)
 
   return (
     <div className="flex h-full flex-col bg-sidebar border-r border-sidebar-border/60">

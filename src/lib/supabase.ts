@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database, Tables } from '../types/database.types'
+import type { CustomerPermissions } from './permissions'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -18,8 +19,12 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
 })
 
 /** Fetch the authenticated user's profile from the profiles table */
-export async function fetchProfileById(userId: string): Promise<Tables<'profiles'> | null> {
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single()
+export type AuthProfile = Tables<'profiles'> & { customer_permissions: CustomerPermissions | null }
+
+export async function fetchProfileById(userId: string): Promise<AuthProfile | null> {
+  const { data, error } = await supabase.from('profiles')
+    .select('*, customer_permissions:commercial_customer_permissions!commercial_customer_permissions_profile_id_fkey(can_view, can_create, can_edit)')
+    .eq('id', userId).single()
   if (error) return null
-  return data as Tables<'profiles'>
+  return data as AuthProfile
 }
